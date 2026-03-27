@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DCRack — Mapping U⟷Réseau</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/mapping.css"/>
+</head>
+<body class="mapping-page">
+
+<header class="app-header">
+  <div class="logo">DC<span>Rack</span> <span style="color:#f59e0b">Mapping</span></div>
+  <div class="tagline">Outil d'affinage du mapping port réseau ↔ U de baie</div>
+  <div class="header-right">
+    <span class="ds-badge" id="statsBadge">Chargement…</span>
+    <a href="index.html" class="btn-sm">← Retour viz</a>
+    <button class="btn-sm btn-success" id="btnRegen" title="Régénérer le dataset complet">🔄 Régénérer dataset</button>
+  </div>
+</header>
+
+<!-- TABS -->
+<nav class="tabs">
+  <div class="tab active" data-tab="unknown"><span class="tab-icon">❓</span>Types inconnus <span class="badge-count" id="countUnknown">…</span></div>
+  <div class="tab" data-tab="wip"><span class="tab-icon">🔧</span>WIP <span class="badge-count" id="countWip">…</span></div>
+  <div class="tab" data-tab="mapped"><span class="tab-icon">✅</span>Mappés <span class="badge-count" id="countMapped">…</span></div>
+</nav>
+
+<div class="mapping-body">
+
+  <!-- ═══════════════ PANNEAU GAUCHE : liste des types ═══════════════ -->
+  <aside class="type-list-panel" id="typeListPanel">
+    <div class="panel-header">
+      <input type="text" id="typeSearch" placeholder="Filtrer type_id ou nb baies…" autocomplete="off"/>
+    </div>
+    <div class="type-list" id="typeList">
+      <!-- Injecté par JS -->
+    </div>
+  </aside>
+
+  <!-- ═══════════════ PANNEAU CENTRE : détail du type sélectionné ═══ -->
+  <main class="type-detail-panel" id="typeDetailPanel">
+    <div class="detail-placeholder" id="detailPlaceholder">
+      <div class="placeholder-icon">🔍</div>
+      <p>Sélectionnez un type de rack dans la liste</p>
+    </div>
+
+    <div class="detail-content" id="detailContent" style="display:none">
+
+      <!-- En-tête type -->
+      <div class="detail-header">
+        <div class="detail-title">
+          <h2 id="detailTypeId">TYPE_???</h2>
+          <span class="detail-status-badge" id="detailStatusBadge">inconnu</span>
+        </div>
+        <div class="detail-meta" id="detailMeta"></div>
+      </div>
+
+      <!-- Analyse automatique des ports -->
+      <section class="section-card" id="sectionAnalyse">
+        <h3>🧠 Analyse automatique des ports</h3>
+        <div id="autoAnalysis" class="auto-analysis"></div>
+      </section>
+
+      <!-- Baies de ce type -->
+      <section class="section-card">
+        <h3>🏗 Baies concernées (<span id="rackCountLabel">0</span>)</h3>
+        <div class="rack-samples" id="rackSamples">
+          <!-- liste des baies avec leurs serveurs non positionnés -->
+        </div>
+      </section>
+
+      <!-- Proposition de règle -->
+      <section class="section-card" id="sectionRule">
+        <h3>⚙️ Règle de mapping</h3>
+        <div class="rule-form" id="ruleForm">
+          <div class="rule-row">
+            <label>cabling_type</label>
+            <select id="ruleCablingType">
+              <option value="">— choisir —</option>
+              <option value="flat_48">flat_48 — port N → U N</option>
+              <option value="slash2_flat_48">slash2_flat_48 — port 1/N → U N</option>
+              <option value="slash2_3to14_48ports">slash2_3to14_48ports — slots 3-14, 4 sub</option>
+              <option value="slash2_3to14_24ports_odd">slash2_3to14_24ports_odd — slots 3-14, sub /1 /3</option>
+              <option value="slash2_3to26_48ports_odd">slash2_3to26_48ports_odd — slots 3-26, sub /1 /3</option>
+              <option value="slash2_1to24_48ports_odd">slash2_1to24_48ports_odd — slots 1-24, sub /1 /3</option>
+              <option value="slash2_15to26_48ports">slash2_15to26_48ports — slots 15-26, 4 sub</option>
+              <option value="eth_slash2_12to19_32ports">eth_slash2_12to19_32ports — Eth slots 12-19</option>
+              <option value="eth_slash2_15to20_24ports">eth_slash2_15to20_24ports — Eth slots 15-20</option>
+              <option value="eth_slash2_15to26_48ports">eth_slash2_15to26_48ports — Eth slots 15-26</option>
+              <option value="eth_slash2_15to26_36ports_sub123">eth_slash2_15to26_36ports_sub123 — Eth 15-26 /1/2/3</option>
+              <option value="eth_slash2_16to26_44ports">eth_slash2_16to26_44ports — Eth slots 16-26</option>
+              <option value="eth_slash3_7to30_96ports">eth_slash3_7to30_96ports — Eth1/slot/sub 0.5U</option>
+              <option value="eth_slash2_3to26_48ports_odd">eth_slash2_3to26_48ports_odd — Eth 3-26 /1 /3</option>
+              <option value="slash2_1to28_2u_servers">slash2_1to28_2u_servers — 2U serveurs</option>
+              <option value="chassis_sw1n">chassis_sw1n — Format SW/1/N (U = N)</option>
+              <option value="wip">🔧 WIP (à préciser)</option>
+            </select>
+          </div>
+          <div class="rule-row">
+            <label>Simulation</label>
+            <div id="ruleSimulation" class="rule-simulation">← choisissez un cabling_type pour simuler</div>
+          </div>
+          <div class="rule-actions">
+            <button class="btn-sm btn-wip" id="btnSaveWip">💾 Sauver en WIP</button>
+            <button class="btn-sm btn-success" id="btnSaveValidate" disabled>✅ Valider et sauver</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chatbot -->
+      <section class="section-card section-chat">
+        <h3>💬 Assistant mapping</h3>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" placeholder="Décrivez ce type de rack… (ex: 'comme flat_48 mais commence à 3')" autocomplete="off"/>
+          <button class="btn-sm btn-dremio" id="chatSend">Envoyer</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ═══════════════ PANNEAU DROIT : aperçu baie ════════════════════ -->
+  <aside class="rack-preview-panel" id="rackPreviewPanel">
+    <div class="panel-header">Aperçu baie</div>
+    <div id="rackPreviewContent">
+      <p class="preview-hint">Cliquez sur une baie pour l'afficher</p>
+    </div>
+  </aside>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- Regen modal -->
+<div class="modal-overlay" id="regenModal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-title">🔄 Régénération du dataset</div>
+    <div id="regenStatus" class="regen-status">En cours…</div>
+    <pre id="regenLog" class="regen-log"></pre>
+    <button class="btn-sm" id="btnRegenClose" style="display:none">Fermer</button>
+  </div>
+</div>
+
+<script src="js/dataset-loader.js"></script>
+<script src="js/mapping-tool.js"></script>
+</body>
+</html>

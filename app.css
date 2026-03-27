@@ -1,0 +1,281 @@
+:root {
+  color-scheme: light dark;
+  --bg: #0b1020;
+  --panel: #131b33;
+  --panel-alt: #1a2341;
+  --text: #e6ecff;
+  --muted: #99a5d6;
+  --accent: #6ea8fe;
+  --occupied: #ef4444;
+  --free: #22c55e;
+  --blocked: #f59e0b;
+  --reserved: #8b5cf6;
+  --highlight: #facc15;
+  --border: #2a3a6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, Segoe UI, Arial, sans-serif;
+  background: radial-gradient(circle at 20% 0%, #1f2c52 0%, var(--bg) 40%);
+  color: var(--text);
+}
+
+.app-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.app-header p {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.panel {
+  background: linear-gradient(180deg, var(--panel) 0%, var(--panel-alt) 100%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.controls {
+  grid-row: span 2;
+}
+
+label {
+  display: block;
+  margin-top: 0.75rem;
+  margin-bottom: 0.3rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+select,
+input,
+button {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid #3a4f8d;
+  background: #0b1535;
+  color: var(--text);
+  padding: 0.55rem 0.65rem;
+}
+
+button {
+  cursor: pointer;
+  background: linear-gradient(180deg, #3b82f6, #2563eb);
+  border: none;
+  font-weight: 600;
+}
+
+button.secondary {
+  background: #182446;
+  border: 1px solid #3a4f8d;
+}
+
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+}
+
+.search-row button {
+  width: auto;
+  padding: 0.55rem 0.85rem;
+}
+
+.data-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.data-source {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.search-result {
+  min-height: 2.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.legend {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dot {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot.occupied {
+  background: var(--occupied);
+}
+
+.dot.free {
+  background: var(--free);
+}
+
+.dot.blocked {
+  background: var(--blocked);
+}
+
+.dot.reserved {
+  background: var(--reserved);
+}
+
+.rack-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.rack-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem;
+  background: #0f1733;
+  cursor: pointer;
+}
+
+.rack-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.rack-card.found {
+  border-color: var(--highlight);
+  box-shadow: 0 0 0 1px var(--highlight) inset;
+}
+
+.rack-card h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+}
+
+.rack-card p {
+  margin: 0.1rem 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.rack-meta {
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+
+.rack-visualizer {
+  max-height: 66vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.u-row {
+  display: grid;
+  grid-template-columns: 80px 120px 1fr 180px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #22345f;
+  font-size: 0.88rem;
+}
+
+.u-row:last-child {
+  border-bottom: none;
+}
+
+.u-row.highlight {
+  background: rgba(250, 204, 21, 0.18);
+  outline: 1px solid var(--highlight);
+}
+
+.status-badge {
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.status-occupied {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fecaca;
+}
+
+.status-free {
+  background: rgba(34, 197, 94, 0.15);
+  color: #bbf7d0;
+}
+
+.status-blocked {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fde68a;
+}
+
+.status-reserved {
+  background: rgba(139, 92, 246, 0.2);
+  color: #ddd6fe;
+}
+
+.reference-panel img {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .controls {
+    grid-row: auto;
+  }
+
+  .rack-grid {
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+  }
+}
+
+@media (max-width: 740px) {
+  .rack-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .u-row {
+    grid-template-columns: 60px 1fr;
+    grid-template-areas:
+      "u status"
+      "server server"
+      "port port";
+  }
+}

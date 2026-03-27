@@ -1,0 +1,4 @@
+.lwid.json
+.vscode/
+node_modules/
+dist/
