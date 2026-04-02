@@ -5,20 +5,130 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>DCRack Viz</title>
   <link rel="stylesheet" href="css/style.css"/>
+  <style>
+  /* ══ DATA LOADER OVERLAY ══ */
+  #data-loader-overlay{
+    position:fixed;inset:0;z-index:9999;
+    background:linear-gradient(135deg,#0a0f1a 0%,#111827 100%);
+    display:flex;align-items:center;justify-content:center;
+    font-family:inherit;
+  }
+  .dl-card{
+    background:#151d2e;border:1px solid #2a3a5c;
+    border-radius:12px;padding:2.5rem 3rem;
+    max-width:560px;width:90%;box-shadow:0 8px 40px rgba(0,0,0,.6);
+  }
+  .dl-logo{font-size:1.5rem;font-weight:700;color:#7cb9f4;margin-bottom:.25rem;}
+  .dl-logo span{color:#e2e8f0;}
+  .dl-tagline{font-size:.8rem;color:#64748b;margin-bottom:2rem;}
+  .dl-title{font-size:1.05rem;font-weight:600;color:#e2e8f0;margin-bottom:.4rem;}
+  .dl-subtitle{font-size:.8rem;color:#64748b;margin-bottom:1.5rem;line-height:1.5;}
+  .dl-file-row{
+    display:flex;align-items:center;gap:.75rem;
+    margin-bottom:.9rem;
+  }
+  .dl-file-row label{
+    display:inline-flex;align-items:center;gap:.4rem;
+    background:#1e2d45;border:1px solid #2a3a5c;border-radius:6px;
+    padding:.35rem .75rem;font-size:.78rem;color:#94a3b8;
+    cursor:pointer;white-space:nowrap;min-width:130px;
+    transition:border-color .15s,color .15s;
+  }
+  .dl-file-row label:hover{border-color:#7cb9f4;color:#e2e8f0;}
+  .dl-file-row label.required{color:#e2e8f0;border-color:#7cb9f4;}
+  .dl-file-status{
+    font-size:.77rem;color:#475569;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px;
+  }
+  .dl-file-status.dl-ok{color:#4ade80;}
+  .dl-file-status.dl-waiting{color:#475569;}
+  input[type=file].dl-hidden{display:none;}
+  .dl-badge-required{font-size:.65rem;background:#1e3a5f;color:#7cb9f4;border-radius:3px;padding:1px 4px;margin-left:.2rem;}
+  .dl-badge-optional{font-size:.65rem;background:#1e2d3a;color:#64748b;border-radius:3px;padding:1px 4px;margin-left:.2rem;}
+  .dl-launch-btn{
+    width:100%;margin-top:1.5rem;
+    padding:.7rem 1rem;font-size:.9rem;font-weight:600;
+    background:#1e4080;border:1px solid #7cb9f4;border-radius:8px;
+    color:#e2e8f0;cursor:pointer;transition:background .15s;
+  }
+  .dl-launch-btn:hover:not(:disabled){background:#2a55a8;}
+  .dl-launch-btn:disabled{opacity:.4;cursor:not-allowed;}
+  #dl-error{display:none;margin-top:.9rem;font-size:.8rem;color:#f87171;
+    background:#2d1515;border:1px solid #7f1d1d;border-radius:6px;padding:.5rem .75rem;}
+  .dl-separator{border:none;border-top:1px solid #1e2d45;margin:.75rem 0;}
+</style>
 </head>
 <body>
+
+<!-- ══ LOADER DE DONNÉES ══ -->
+<div id="data-loader-overlay">
+  <div class="dl-card">
+    <div class="dl-logo">DC<span>Rack</span> Viz</div>
+    <div class="dl-tagline">Visualisation des baies datacentre</div>
+
+    <div class="dl-title">Charger les données de votre parc</div>
+    <div class="dl-subtitle">
+      Les données restent sur votre machine&nbsp;— elles ne sont jamais envoyées sur un serveur.
+    </div>
+
+    <div class="dl-file-row">
+      <label for="dl-input-dataset" class="required">
+        📦 dataset <span class="dl-badge-required">requis</span>
+        <small style="font-weight:normal;opacity:.7">.csv ou .json</small>
+      </label>
+      <input id="dl-input-dataset" type="file" accept=".csv,.json,text/csv,application/json" class="dl-hidden"/>
+      <span class="dl-file-status dl-waiting" id="dl-status-dataset">dataset.csv / dataset.json</span>
+    </div>
+
+    <div class="dl-file-row">
+      <label for="dl-input-bl">
+        📋 bl-data.json <span class="dl-badge-optional">optionnel</span>
+      </label>
+      <input id="dl-input-bl" type="file" accept=".json,application/json" class="dl-hidden"/>
+      <span class="dl-file-status dl-waiting" id="dl-status-bl">bl-data.json</span>
+    </div>
+
+    <hr class="dl-separator"/>
+
+    <div class="dl-file-row">
+      <label for="dl-input-unknownracks">
+        🗺 unknown-racks.json <span class="dl-badge-optional">optionnel</span>
+      </label>
+      <input id="dl-input-unknownracks" type="file" accept=".json,application/json" class="dl-hidden"/>
+      <span class="dl-file-status dl-waiting" id="dl-status-unknownracks">unknown-racks.json</span>
+    </div>
+
+    <div class="dl-file-row">
+      <label for="dl-input-mapping">
+        🔌 mapping-network-u.json <span class="dl-badge-optional">optionnel</span>
+      </label>
+      <input id="dl-input-mapping" type="file" accept=".json,application/json" class="dl-hidden"/>
+      <span class="dl-file-status dl-waiting" id="dl-status-mapping">mapping-network-u.json</span>
+    </div>
+
+    <button id="dl-launch-btn" class="dl-launch-btn" disabled>Lancer l'application</button>
+    <div id="dl-error"></div>
+    <pre id="dl-warnings" style="display:none;margin-top:.6rem;font-size:.7rem;color:#b87333;background:#1a1a2e;padding:.5rem .7rem;border-radius:4px;max-height:8rem;overflow:auto;white-space:pre-wrap"></pre>
+  </div>
+</div>
 
 <header class="app-header">
   <div class="logo">DC<span>Rack</span> Viz</div>
   <div class="tagline">Visualisation des baies datacentre</div>
-
+  <div class="header-right">
+    <span class="ds-badge" id="dsBadge">Parc chargé</span>
+    <button class="btn-sm btn-dremio" id="dremioBtnOpen">⚡ Dremio</button>
+    <a href="mapping.html" class="btn-sm" style="text-decoration:none">🗺 Mapping</a>
+    <button class="btn-sm" id="importDataButton">⬆ Importer JSON</button>
+    <input id="importDataInput" type="file" accept="application/json,.json" hidden/>
+  </div>
 </header>
 
 <nav class="tabs">
-  <div class="tab tab-prod active" data-tab="explore"><span class="tab-icon">🗺</span>Explorer les baies</div>
-  <div class="tab tab-prod" data-tab="locate"><span class="tab-icon">🔍</span>Localiser un serveur</div>
-  <div class="tab tab-wip" data-tab="place"><span class="tab-icon">🚧</span>Trouver un emplacement</div>
-  <div class="tab tab-wip" data-tab="bl"><span class="tab-icon">🚧</span>Bon de livraison</div>
+  <div class="tab active" data-tab="locate"><span class="tab-icon">🔍</span>Localiser un serveur</div>
+  <div class="tab" data-tab="explore"><span class="tab-icon">🗺</span>Explorer les baies</div>
+  <div class="tab" data-tab="place"><span class="tab-icon">📦</span>Trouver un emplacement</div>
+  <div class="tab" data-tab="bl"><span class="tab-icon">📋</span>Bon de livraison</div>
 </nav>
 
 <!-- ══ BARRE DE FILTRE GLOBAL ══ -->
@@ -35,7 +145,7 @@
   </div>
   <span class="fb-sep">›</span>
   <div class="fb-field">
-    <input id="fbDc" type="text" placeholder="Salle…" autocomplete="off" list="fbDcList"/>
+    <input id="fbDc" type="text" placeholder="DC…" autocomplete="off" list="fbDcList"/>
     <datalist id="fbDcList"></datalist>
   </div>
   <span class="fb-sep">›</span>
@@ -71,7 +181,7 @@
 </div>
 
 <!-- PAGE 1 : LOCALISER -->
-<div class="page" id="page-locate">
+<div class="page active" id="page-locate">
   <div class="locate-hero">
     <h2>Rechercher un serveur par identifiant</h2>
     <div class="search-wrap">
@@ -95,42 +205,16 @@
 </div>
 
 <!-- PAGE 2 : EXPLORER -->
-<div class="page active" id="page-explore">
+<div class="page" id="page-explore">
   <aside class="sidebar">
-    <div id="explSidebarDc" class="sidebar-dc-title">Salle</div>
+    <div id="explSidebarDc" class="sidebar-dc-title">Datacentre</div>
     <div class="sb-legend" id="explLegend"></div>
   </aside>
   <div class="explore-main">
     <div class="rack-list-panel" id="explRackListPanel">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0;margin-bottom:.35rem;">
-        <h2 style="margin:0;">Baies de la salle</h2>
+        <h2 style="margin:0;">Baies du datacentre</h2>
         <button class="btn-collapse" id="explCollapseBtn">▲ Replier</button>
-      </div>
-      <div class="expl-filters" id="explFilters">
-        <select class="expl-filter-sel" id="explFilterFamily" title="Famille de baie">
-          <option value="">Toutes familles</option>
-          <option value="12U">12U</option>
-          <option value="24U">24U</option>
-          <option value="28U">28U</option>
-          <option value="32U">32U</option>
-          <option value="44U">44U</option>
-          <option value="48U">48U</option>
-          <option value="96U">96U</option>
-          <option value="UNKNOWN">Non mappé</option>
-        </select>
-        <select class="expl-filter-sel" id="explFilterSlotU" title="Standard U">
-          <option value="">Tous standards</option>
-          <option value="0.5">0.5U (halfU)</option>
-          <option value="1">1U</option>
-          <option value="2">2U</option>
-          <option value="4">4U</option>
-        </select>
-        <label class="expl-filter-chk"><input type="checkbox" id="explFilterUnmapped"> Non mappées seulement</label>
-        <span class="expl-filter-count" id="explFilterCount"></span>
-        <button class="expl-filter-reset" id="explFilterReset" title="Effacer tous les filtres" style="display:none">✕ Réinitialiser</button>
-      </div>
-      <div class="expl-filter-active-banner" id="explFilterBanner" style="display:none">
-        <span id="explFilterBannerText"></span>
       </div>
       <div class="rack-grid" id="explRackGrid"></div>
     </div>
@@ -183,7 +267,7 @@
     </div>
     <div class="pf-panel">
       <h3>Critères</h3>
-      <div class="pf-label">Salle</div>
+      <div class="pf-label">Datacentre</div>
       <select class="pf-input" id="placeDc"><option value="">— Tous —</option></select>
       <div class="pf-label">Priorité</div>
       <select class="pf-input" id="placePriority">
@@ -231,7 +315,7 @@
         </div>
       </div>
       <div class="bl-field">
-        <label>Salle de destination</label>
+        <label>Datacentre de destination</label>
         <div id="blDcDisplay" style="display:flex;align-items:center;gap:.5rem;padding:.32rem .5rem;border-radius:6px;border:1px solid var(--border);background:#070c1a;min-height:2rem;">
           <span id="blDcBadge" style="font-size:.75rem;color:var(--muted);">⚠ Non défini — charger un BL ou saisir un N°</span>
         </div>
@@ -346,11 +430,40 @@
 </div>
 
 <!-- MODALE DREMIO -->
-
+<div class="modal-overlay" id="dremioModal">
+  <div class="modal-box" style="max-width:460px;width:96%">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem">
+      <h3 style="margin:0">⚡ Connexion Dremio</h3>
+      <span id="dremioTokenBadge" style="display:none;font-size:.72rem;background:#0e2a10;border:1px solid var(--free);color:var(--free);border-radius:20px;padding:.15rem .6rem"></span>
+    </div>
+    <div class="modal-label-row">
+      <label>URL Dremio</label>
+      <input class="modal-input" id="dremioUrl" type="text" placeholder="https://dremio.company.com" autocomplete="off"/>
+    </div>
+    <div class="modal-label-row">
+      <label>Login</label>
+      <input class="modal-input" id="dremioLogin" type="text" autocomplete="username"/>
+    </div>
+    <div class="modal-label-row">
+      <label>Mot de passe</label>
+      <input class="modal-input" id="dremioPass" type="password" autocomplete="current-password"/>
+    </div>
+    <div style="display:flex;align-items:center;gap:.5rem;margin:.6rem 0;font-size:.78rem;color:var(--muted)">
+      <input type="checkbox" id="dremioRemember" checked style="accent-color:var(--accent)"/>
+      <label for="dremioRemember">Mémoriser le token (24h) — URL et login toujours sauvegardés</label>
+    </div>
+    <div class="dremio-status" id="dremioStatus"></div>
+    <div class="modal-actions" style="margin-top:.8rem">
+      <button class="modal-btn-cancel" id="dremioBtnClose">Annuler</button>
+      <button class="modal-btn-ok" id="dremioBtnFetch">⚡ Charger depuis Dremio</button>
+    </div>
+  </div>
+</div>
 
 <!-- ══ SCRIPTS (ordre d'exécution) ══ -->
+<script src="js/csv-parser.js"></script>
+<script src="js/data-loader.js"></script>
 <script src="data/rack-types.js"></script>
-<script src="data/bl-data.js"></script>
 <script src="js/dataset-loader.js"></script>
 <script src="js/app-state.js"></script>
 <script src="js/filter.js"></script>
@@ -361,6 +474,7 @@
 <script src="js/page-place.js"></script>
 <script src="js/page-bl.js"></script>
 <script src="js/app-load.js"></script>
+<script src="js/dremio.js"></script>
 <script src="js/app-init.js"></script>
 
 </body>

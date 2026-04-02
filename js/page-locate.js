@@ -60,10 +60,10 @@ document.addEventListener("click",function(e){if(!e.target.closest(".search-wrap
 
 function showLocateResult(m){
   var srv=m.srv,rack=m.rack,dc=m.dc;
-  var rt=resolveRackType(rack.rackType);
+  var rt=rackTypePortMapping[rack.rackType];
   if(!rt)rt={capacityU:48,label:"Type inconnu",mapPortByU:function(u){return String(u);}};
   var units=expandUnits(srv),stats=getRackStats(rack);
-  var hist=serverHistory[srv.id]||[];
+  var hist=((window.AppData && window.AppData.serverHistory) || {})[srv.id]||[];
   var histHtml="";
   if(hist.length===0)histHtml="<div class='tl-item'><span class='tl-date'>--</span><span class='tl-txt' style='color:var(--muted)'>Aucun historique</span></div>";
   else for(var h=0;h<hist.length;h++)histHtml+="<div class='tl-item'><div class='tl-dot'></div><span class='tl-date'>"+hist[h].d+"</span><span class='tl-txt'>"+hist[h].t+"</span></div>";

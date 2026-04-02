@@ -84,6 +84,10 @@ function hydrateDataset(compact) {
  * Returns a Promise that resolves with the hydrated data.
  */
 function loadCompactDataset(url) {
+  // Priorité aux données déjà chargées via le data-loader (FileReader)
+  if (window.AppData && window.AppData.datasetJSON) {
+    return Promise.resolve(hydrateDataset(window.AppData.datasetJSON));
+  }
   url = url || "data/dataset.json";
   return fetch(url)
     .then(function(resp) {
@@ -124,6 +128,10 @@ function hydrateUnknownRacks(compact) {
  * Returns a Promise resolving with the hydrated array.
  */
 function loadCompactUnknownRacks(url) {
+  // Priorité aux données chargées via le data-loader (FileReader)
+  if (window.AppData && window.AppData.unknownRacksJSON) {
+    return Promise.resolve(hydrateUnknownRacks(window.AppData.unknownRacksJSON));
+  }
   url = url || "data/unknown-racks.json";
   return fetch(url)
     .then(function(resp) {

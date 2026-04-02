@@ -379,8 +379,9 @@ function initPageBL(){
   // Peupler le select de BLs de démo
   var presetSel = document.getElementById("blPresetSelect");
   var presetDesc = document.getElementById("blPresetDesc");
-  for(var i=0;i<sampleBonsDeLivraison.length;i++){
-    var bl = sampleBonsDeLivraison[i];
+  var _bls = (window.AppData && window.AppData.bonsDeLivraison) || [];
+  for(var i=0;i<_bls.length;i++){
+    var bl = _bls[i];
     var opt = document.createElement("option");
     opt.value = i;
     opt.textContent = bl.number + (bl.date?" — "+bl.date:"") + (bl.dcName?" → "+bl.dcName:"");
@@ -389,7 +390,7 @@ function initPageBL(){
   presetSel.addEventListener("change",function(){
     var idx=parseInt(this.value);
     if(isNaN(idx)||idx<0) { presetDesc.textContent=""; return; }
-    var bl=sampleBonsDeLivraison[idx];
+    var bl=_bls[idx];
     var lines=bl.lines||[];
     presetDesc.textContent = (bl.dcName||"")+" — "+lines.length+" ligne(s), "
       +lines.reduce(function(s,l){return s+(l.qty||1);},0)+" serveur(s)";
@@ -397,7 +398,7 @@ function initPageBL(){
   document.getElementById("blPresetLoad").addEventListener("click",function(){
     var idx=parseInt(presetSel.value);
     if(isNaN(idx)||idx<0){return;}
-    var bl=sampleBonsDeLivraison[idx];
+    var bl=_bls[idx];
     blLoadSample(bl);
     var dc=blGetDcById(bl.dcId);
     blPopulateRackTypeFilter(dc);
@@ -408,10 +409,10 @@ function initPageBL(){
   // Auto-charger si N° BL saisi correspond à un échantillon
   document.getElementById("blNumber").addEventListener("change",function(){
     var v=this.value.trim(); if(!v) return;
-    for(var i=0;i<sampleBonsDeLivraison.length;i++){
-      if(sampleBonsDeLivraison[i].number===v){
-        blLoadSample(sampleBonsDeLivraison[i]);
-        blPopulateRackTypeFilter(blGetDcById(sampleBonsDeLivraison[i].dcId));
+    for(var i=0;i<_bls.length;i++){
+      if(_bls[i].number===v){
+        blLoadSample(_bls[i]);
+        blPopulateRackTypeFilter(blGetDcById(_bls[i].dcId));
         return;
       }
     }

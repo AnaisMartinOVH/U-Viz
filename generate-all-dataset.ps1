@@ -46,6 +46,7 @@ function Get-RackMeta {
         '1769' = 'TYPE_24U_CISCO_1769'
         '174'  = 'TYPE_24U_SLASH2_174'
         '1819' = 'TYPE_32U_CISCO_E2'
+        '1946' = 'TYPE_36U_CISCO_1946'
         '220'  = 'TYPE_48U_220'
         '225'  = 'TYPE_48U_225'
         '252'  = 'TYPE_48U_252'
@@ -148,7 +149,14 @@ function Get-UFromPort {
             }
             return $null
         }
-
+        # ── Ethernet slash2 slots 12-20, 36 ports (rack_type 1946, baies 4U) ──────
+        'eth_slash2_12to20_36ports' {
+            if ($port -match '^Ethernet(\d+)/(\d+)$') {
+                $sl=[int]$Matches[1]; $su=[int]$Matches[2]
+                return ($sl - 12) * 4 + $su
+            }
+            return $null
+        }
         # ── Ethernet slash2 slots 15-20, 24 ports ────────────────────────
         'eth_slash2_15to20_24ports' {
             if ($port -match '^Ethernet(\d+)/(\d+)$') {

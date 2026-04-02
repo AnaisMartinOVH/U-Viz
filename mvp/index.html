@@ -1,0 +1,1606 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>DC Rack Visualizer</title>
+  <style>
+    :root {
+      --bg:#07090f; --panel:#0f1628; --panel2:#141e36;
+      --text:#dde8ff; --muted:#6a80b8; --accent:#4f8ef7;
+      --occupied:#e53e3e; --free:#22c55e; --blocked:#f59e0b; --reserved:#8b5cf6;
+      --highlight:#facc15; --border:#1e2e58; --header-h:56px;
+      --tab-h:48px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    html,body{height:100%;overflow:hidden;}
+    body{font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+
+    /* ══ HEADER ══ */
+    .app-header{
+      height:var(--header-h);flex-shrink:0;
+      display:flex;align-items:center;gap:1.2rem;padding:0 1.5rem;
+      background:linear-gradient(90deg,#0c1530 0%,#0a1020 100%);
+      border-bottom:1px solid var(--border);
+    }
+    .app-header .logo{font-size:1.25rem;font-weight:800;letter-spacing:.03em;color:#fff;}
+    .app-header .logo span{color:var(--accent);}
+    .app-header .tagline{color:var(--muted);font-size:.8rem;}
+    .header-right{margin-left:auto;display:flex;align-items:center;gap:.6rem;}
+    .ds-badge{font-size:.72rem;color:var(--muted);background:#0d1530;border:1px solid var(--border);border-radius:20px;padding:.2rem .7rem;}
+    .btn-sm{cursor:pointer;border-radius:6px;border:1px solid var(--border);background:#0f1a35;color:var(--muted);padding:.3rem .7rem;font-size:.75rem;}
+    .btn-sm:hover{border-color:var(--accent);color:var(--accent);}
+
+    /* ══ TABS ══ */
+    .tabs{
+      height:var(--tab-h);flex-shrink:0;
+      display:flex;align-items:flex-end;gap:2px;padding:0 1.5rem;
+      background:#0a1020;border-bottom:1px solid var(--border);
+    }
+    .tab{
+      cursor:pointer;padding:.5rem 1.2rem .6rem;font-size:.85rem;font-weight:600;
+      border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:none;
+      color:var(--muted);background:transparent;transition:all .15s;
+      display:flex;align-items:center;gap:.5rem;
+    }
+    .tab:hover{color:var(--text);background:#0f1a35;}
+    .tab.active{color:#fff;background:var(--panel);border-color:var(--border);border-bottom:1px solid var(--panel);}
+    .tab .tab-icon{font-size:1rem;}
+
+    /* ══ PAGES ══ */
+    .page{flex:1;overflow:hidden;display:none;}
+    .page.active{display:flex;}
+
+    /* ══════════════════════════════════════
+       PAGE 1 — LOCALISER
+    ══════════════════════════════════════ */
+    #page-locate{flex-direction:column;align-items:center;justify-content:flex-start;padding:2rem 1.5rem 1rem;}
+
+    .locate-hero{width:100%;max-width:660px;margin-bottom:1.5rem;flex-shrink:0;}
+    .locate-hero h2{font-size:1.1rem;font-weight:700;margin-bottom:.9rem;color:#c8d8ff;text-align:center;}
+    .search-wrap{position:relative;}
+    .search-wrap input{
+      width:100%;padding:.75rem 3rem .75rem 1rem;
+      font-size:1rem;border-radius:10px;
+      border:2px solid var(--border);background:#0c1530;color:var(--text);
+      outline:none;transition:border-color .15s;
+    }
+    .search-wrap input:focus{border-color:var(--accent);}
+    .search-wrap .search-clear{
+      position:absolute;right:.75rem;top:50%;transform:translateY(-50%);
+      cursor:pointer;color:var(--muted);font-size:1.1rem;display:none;
+    }
+    .search-wrap input:not(:placeholder-shown) ~ .search-clear{display:block;}
+
+    .autocomplete{
+      position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:100;
+      background:#0f1830;border:1px solid var(--border);border-radius:8px;
+      overflow:hidden;box-shadow:0 8px 24px #00000099;display:none;
+    }
+    .autocomplete.open{display:block;}
+    .ac-item{
+      padding:.5rem .9rem;cursor:pointer;font-size:.88rem;
+      display:flex;align-items:center;gap:.7rem;border-bottom:1px solid #1a2540;
+    }
+    .ac-item:last-child{border-bottom:none;}
+    .ac-item:hover,.ac-item.focused{background:#1a2a50;}
+    .ac-item .ac-id{font-weight:700;color:#fff;font-family:Consolas,monospace;}
+    .ac-item .ac-loc{color:var(--muted);font-size:.78rem;flex:1;}
+    .ac-item .ac-badge{font-size:.68rem;padding:.1rem .4rem;border-radius:4px;background:#1e2d55;color:#6ea8fe;}
+
+    .locate-result{width:100%;max-width:1200px;flex:1;min-height:0;display:none;gap:1rem;}
+    .locate-result.visible{display:grid;grid-template-columns:300px 1fr;grid-template-rows:1fr;}
+
+    .server-card{
+      background:linear-gradient(160deg,var(--panel) 0%,var(--panel2) 100%);
+      border:1px solid var(--border);border-radius:12px;padding:1.1rem;
+      overflow-y:auto;display:flex;flex-direction:column;gap:.7rem;
+    }
+    .server-card .sc-title{font-size:1rem;font-weight:800;color:#fff;font-family:Consolas,monospace;}
+    .server-card .sc-sub{color:var(--muted);font-size:.78rem;}
+    .sc-section{border-top:1px solid var(--border);padding-top:.6rem;}
+    .sc-section h4{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem;}
+    .sc-row{display:flex;justify-content:space-between;font-size:.8rem;padding:.18rem 0;}
+    .sc-row .k{color:var(--muted);}
+    .sc-row .v{color:#c8d8ff;font-weight:600;}
+    .sc-status{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;padding:.2rem .6rem;border-radius:20px;font-weight:700;}
+    .sc-status.active{background:#0a2515;color:#4ade80;border:1px solid #1a4a25;}
+    .timeline{display:flex;flex-direction:column;gap:.5rem;}
+    .tl-item{display:flex;gap:.7rem;font-size:.78rem;}
+    .tl-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:4px;flex-shrink:0;}
+    .tl-date{color:var(--muted);white-space:nowrap;min-width:90px;}
+    .tl-txt{color:var(--text);}
+
+    .locate-rack-wrap{
+      background:linear-gradient(160deg,var(--panel) 0%,var(--panel2) 100%);
+      border:1px solid var(--border);border-radius:12px;padding:.8rem;
+      display:flex;flex-direction:column;gap:.5rem;overflow:hidden;
+    }
+    .lrw-header{display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+    .lrw-title{font-size:.9rem;font-weight:700;}
+    .lrw-meta{color:var(--muted);font-size:.75rem;}
+    .lrw-chassis-wrap{flex:1;min-height:0;display:flex;align-items:flex-start;}
+
+    /* ══════════════════════════════════════
+       PAGE 2 — EXPLORER
+    ══════════════════════════════════════ */
+    #page-explore{flex-direction:row;}
+    .sidebar{
+      width:210px;flex-shrink:0;
+      background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+      border-right:1px solid var(--border);
+      display:flex;flex-direction:column;padding:.7rem;gap:.3rem;overflow:hidden;
+    }
+    .sidebar h3{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin:.4rem 0 .2rem;}
+    .sb-select{width:100%;border-radius:6px;border:1px solid var(--border);background:#0b1535;color:var(--text);padding:.32rem .5rem;font-size:.78rem;}
+    .sb-legend{display:grid;gap:.2rem;margin-top:auto;padding-top:.5rem;border-top:1px solid var(--border);}
+    .sb-legend span{display:flex;align-items:center;gap:.4rem;font-size:.74rem;color:var(--muted);}
+    .dot{width:.58rem;height:.58rem;border-radius:50%;display:inline-block;flex-shrink:0;}
+    .dot.occupied{background:var(--occupied);} .dot.free{background:var(--free);}
+    .dot.blocked{background:var(--blocked);} .dot.reserved{background:var(--reserved);}
+
+    .explore-main{flex:1;min-width:0;display:flex;flex-direction:column;padding:.7rem;gap:.5rem;overflow:hidden;}
+
+    .rack-list-panel{flex:0 0 auto;max-height:34%;background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:10px;padding:.65rem;overflow:hidden;display:flex;flex-direction:column;}
+    .rack-list-panel h2{font-size:.85rem;margin-bottom:.35rem;flex-shrink:0;}
+    .rack-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;overflow-y:auto;flex:1;}
+    .rack-card{border:1px solid var(--border);border-radius:7px;padding:.4rem;background:#0b1225;cursor:pointer;transition:border-color .12s;}
+    .rack-card:hover{border-color:#4466aa;}
+    .rack-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;}
+    .rack-card.found{border-color:var(--highlight);box-shadow:0 0 0 1px var(--highlight) inset;}
+    .rack-card h3{font-size:.72rem;margin-bottom:.1rem;}
+    .rack-card p{color:var(--muted);font-size:.66rem;line-height:1.35;}
+    .rack-fill{height:4px;border-radius:2px;background:#1a2a50;margin-top:.2rem;overflow:hidden;}
+    .rack-fill-bar{height:100%;border-radius:2px;transition:width .3s;}
+
+    .visualizer-panel{flex:1;min-height:0;background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:10px;padding:.65rem;display:flex;flex-direction:column;overflow:hidden;}
+    .viz-header{display:flex;justify-content:space-between;align-items:center;flex-shrink:0;margin-bottom:.25rem;}
+    .viz-header h2{font-size:.85rem;}
+    .rack-meta{color:var(--muted);font-size:.73rem;flex-shrink:0;}
+    .rack-stats{display:flex;gap:.45rem;flex-wrap:wrap;flex-shrink:0;margin:.2rem 0;}
+    .stat-chip{display:flex;align-items:center;gap:.25rem;font-size:.7rem;}
+    .stat-chip i{width:.48rem;height:.48rem;border-radius:50%;display:inline-block;}
+
+    /* ══════════════════════════════════════
+       PAGE 3 — PLACER
+    ══════════════════════════════════════ */
+    #page-place{flex-direction:row;padding:1rem;gap:1rem;overflow:hidden;}
+    .place-form{width:270px;flex-shrink:0;display:flex;flex-direction:column;gap:.55rem;overflow-y:auto;}
+    .pf-panel{background:linear-gradient(160deg,var(--panel),var(--panel2));border:1px solid var(--border);border-radius:10px;padding:.8rem;display:flex;flex-direction:column;gap:.35rem;}
+    .pf-panel h3{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.1rem;}
+    .pf-label{color:var(--muted);font-size:.74rem;margin-top:.15rem;}
+    .pf-input{width:100%;border-radius:6px;border:1px solid var(--border);background:#0b1535;color:var(--text);padding:.3rem .5rem;font-size:.78rem;}
+    .pf-input:focus{outline:none;border-color:var(--accent);}
+    .btn-primary{cursor:pointer;border-radius:7px;border:none;background:linear-gradient(180deg,#3b82f6,#1d4ed8);color:#fff;padding:.45rem .7rem;font-size:.82rem;font-weight:700;width:100%;}
+    .btn-primary:hover{filter:brightness(1.1);}
+    .btn-secondary{cursor:pointer;border-radius:7px;border:1px solid var(--border);background:#0f1a35;color:var(--muted);padding:.38rem .7rem;font-size:.76rem;width:100%;}
+    .btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+
+    .place-results{flex:1;min-width:0;display:flex;flex-direction:column;gap:.5rem;overflow:hidden;}
+    .place-results h3{font-size:.88rem;font-weight:700;flex-shrink:0;}
+    .suggestions-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:.45rem;}
+    .suggestion-card{
+      background:linear-gradient(135deg,var(--panel),var(--panel2));
+      border:1px solid var(--border);border-radius:10px;padding:.7rem 1rem;
+      display:grid;grid-template-columns:2.2rem 1fr auto;gap:.7rem;align-items:center;
+      cursor:default;transition:border-color .12s;
+    }
+    .suggestion-card:hover{border-color:var(--accent);}
+    .suggestion-card.best{border-color:#22c55e;box-shadow:0 0 0 1px #22c55e33;}
+    .sg-rank{font-size:1.3rem;font-weight:900;text-align:center;}
+    .sg-rank.gold{color:#facc15;} .sg-rank.silver{color:#94a3b8;} .sg-rank.bronze{color:#b45309;}
+    .sg-name{font-size:.86rem;font-weight:700;}
+    .sg-detail{font-size:.73rem;color:var(--muted);}
+    .sg-scores{display:flex;flex-direction:column;gap:.18rem;align-items:flex-end;}
+    .sg-score-bar{display:flex;align-items:center;gap:.35rem;font-size:.67rem;}
+    .sg-score-bar .sbl{color:var(--muted);width:52px;text-align:right;}
+    .sg-bar{height:4px;border-radius:2px;background:#1a2a50;width:70px;overflow:hidden;}
+    .sg-bar-fill{height:100%;border-radius:2px;}
+    .sg-bar-fill.energy{background:#22c55e;}
+    .sg-bar-fill.cooling{background:#38bdf8;}
+    .sg-bar-fill.compat{background:#a78bfa;}
+    .sg-global{font-size:.75rem;font-weight:700;padding:.18rem .55rem;border-radius:20px;background:#0a1e10;color:#22c55e;border:1px solid #1a4020;margin-top:.15rem;}
+    .no-results{color:var(--muted);font-size:.85rem;text-align:center;padding:2rem;}
+    .click-hint{font-size:.7rem;color:var(--muted);margin-top:.15rem;}
+    .sg-actions{display:flex;flex-direction:column;gap:.35rem;align-items:flex-end;}
+    .btn-reserve-sg{
+      cursor:pointer;border-radius:6px;border:1px solid #5822a0;
+      background:linear-gradient(135deg,#1a0a30,#0d0518);
+      color:#c084fc;padding:.3rem .65rem;font-size:.73rem;font-weight:700;
+      white-space:nowrap;transition:all .12s;
+    }
+    .btn-reserve-sg:hover{border-color:#a855f7;color:#e9d5ff;background:linear-gradient(135deg,#2d1250,#1a0830);box-shadow:0 0 8px #8b5cf644;}
+    .btn-expl-sg{
+      cursor:pointer;border-radius:6px;border:1px solid var(--border);
+      background:#0b1535;color:var(--muted);
+      padding:.28rem .6rem;font-size:.7rem;
+      white-space:nowrap;transition:all .12s;
+    }
+    .btn-expl-sg:hover{border-color:var(--accent);color:var(--accent);}
+    .pf-mode-btn{flex:1;cursor:pointer;border-radius:6px;border:1px solid var(--border);background:#0b1535;color:var(--muted);padding:.3rem .4rem;font-size:.75rem;}
+    .pf-mode-btn.active{border-color:var(--accent);color:var(--accent);background:#0e1e40;}
+    .ref-badge{display:inline-flex;align-items:center;gap:.3rem;font-size:.7rem;padding:.15rem .45rem;border-radius:4px;font-weight:700;}
+    .ref-badge.u1{background:#0a1e38;color:#60a5fa;border:1px solid #1e3d6a;}
+    .ref-badge.u2{background:#0a2515;color:#4ade80;border:1px solid #1a4a25;}
+    .ref-badge.u4{background:#1a0a30;color:#c084fc;border:1px solid #3a1a60;}
+    .ref-compat{display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.2rem;}
+    .compat-tag{font-size:.67rem;padding:.1rem .38rem;border-radius:4px;background:#101a35;border:1px solid #1e2e58;color:var(--muted);}
+
+    /* ══ RACK PHYSIQUE PARTAGÉ ══ */
+    .rack-chassis{
+      width:100%;aspect-ratio:1940/993;max-height:100%;
+      background:#04060c;border:2px solid #2a3f7a;border-radius:8px;
+      padding:4px;display:flex;flex-direction:column;flex-shrink:0;
+    }
+    .rack-chassis-inner{flex:1;min-height:0;display:grid;gap:2px;}
+    .u-cell{
+      border:1px solid #182040;border-radius:3px;padding:0 4px;
+      display:grid;grid-template-columns:2.6em 1fr auto;
+      align-items:center;gap:3px;cursor:default;overflow:hidden;
+      transition:filter .1s,border-color .1s;min-height:0;
+    }
+    .u-cell.merged{border-width:2px;}
+    .u-cell.status-free:hover{filter:brightness(1.5);cursor:pointer;}
+    .u-cell:not(.status-free):hover{filter:brightness(1.35);}
+    .u-cell.highlight{
+      outline:2px solid var(--highlight);
+      box-shadow:0 0 8px 2px rgba(250,204,21,.5);
+      z-index:2;filter:brightness(1.55);
+      animation:hlpulse .65s ease-in-out 3;
+    }
+    @keyframes hlpulse{
+      0%,100%{box-shadow:0 0 8px 2px rgba(250,204,21,.5);}
+      50%{box-shadow:0 0 18px 6px rgba(250,204,21,.85);}
+    }
+    .u-cell.status-occupied {background:linear-gradient(135deg,#250c0c,#110303);border-color:#7a1a1a;}
+    .u-cell.status-free     {background:linear-gradient(135deg,#051210,#030806);border-color:#164426;}
+    .u-cell.status-blocked  {background:linear-gradient(135deg,#1c1100,#0f0900);border-color:#6b4000;}
+    .u-cell.status-reserved {background:linear-gradient(135deg,#110720,#080310);border-color:#5822a0;}
+    .u-cell.status-suggested{background:linear-gradient(135deg,#081a0c,#041008);border-color:#22c55e;box-shadow:0 0 5px #22c55e33;}
+    .u-cell.reserve-select  {outline:2px solid #f59e0b;box-shadow:0 0 6px 1px rgba(245,158,11,.45);filter:brightness(1.6);z-index:3;}
+    .u-num{font-size:.65rem;font-weight:800;color:#6a88c0;white-space:nowrap;font-variant-numeric:tabular-nums;font-family:Consolas,monospace;letter-spacing:-.01em;min-width:2.4em;display:block;}
+    .u-cell.merged .u-num{font-size:.65rem;color:#8aaae0;}
+    .u-label{font-size:.68rem;font-weight:600;line-height:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:Consolas,monospace;}
+    .status-occupied  .u-label{color:#ff9090;}
+    .status-free      .u-label{color:#1a3a22;}
+    .status-blocked   .u-label{color:#d08020;}
+    .status-reserved  .u-label{color:#a070ee;}
+    .status-suggested .u-label{color:#4ade80;}
+    .u-cell.merged .u-label{font-size:.73rem;}
+    .u-free-btn{font-size:.55rem;color:#22c55e;opacity:.55;white-space:nowrap;font-family:Consolas,monospace;text-align:right;padding-right:1px;}
+    .u-cell.status-free:hover .u-free-btn{opacity:1;}
+    .u-cell.reserve-select .u-free-btn{opacity:1;color:#f59e0b;}
+    .u-port{font-size:.6rem;color:#3a5588;white-space:nowrap;font-family:Consolas,monospace;text-align:right;}
+    .u-cell.merged .u-port{font-size:.63rem;}
+    /* ══ MODALE RÉSERVATION ══ */
+    .modal-overlay{display:none;position:fixed;inset:0;z-index:500;background:#00000099;align-items:center;justify-content:center;}
+    .modal-overlay.open{display:flex;}
+    .modal-box{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:1.4rem 1.6rem;min-width:380px;max-width:520px;width:95%;box-shadow:0 12px 40px #000000cc;display:flex;flex-direction:column;gap:.8rem;max-height:90vh;overflow-y:auto;}
+    .modal-box h3{font-size:1rem;font-weight:800;color:#fff;}
+    .modal-box .modal-sub{font-size:.78rem;color:var(--muted);}
+    .modal-label-row{display:flex;flex-direction:column;gap:.3rem;}
+    .modal-label-row label{font-size:.74rem;color:var(--muted);font-weight:600;}
+    .modal-input{width:100%;border-radius:7px;border:1px solid var(--border);background:#0b1535;color:var(--text);padding:.38rem .6rem;font-size:.83rem;}
+    .modal-input:focus{outline:none;border-color:var(--accent);}
+    /* grille de cases U */
+    .modal-u-grid{display:flex;flex-wrap:wrap;gap:.3rem;max-height:160px;overflow-y:auto;padding:.3rem;background:#070c1a;border:1px solid var(--border);border-radius:8px;}
+    .u-checkbox-item{display:flex;align-items:center;gap:.25rem;cursor:pointer;padding:.18rem .35rem;border-radius:5px;border:1px solid #1a2a50;background:#0a1228;transition:border-color .1s,background .1s;}
+    .u-checkbox-item:hover{border-color:#4f8ef7;background:#0e1840;}
+    .u-checkbox-item.checked{border-color:#f59e0b;background:#1a1000;}
+    .u-checkbox-item input[type=checkbox]{display:none;}
+    .u-checkbox-item .u-ck-num{font-size:.7rem;font-weight:800;font-family:Consolas,monospace;color:#6a88c0;}
+    .u-checkbox-item.checked .u-ck-num{color:#f59e0b;}
+    .modal-u-sel-bar{display:flex;justify-content:space-between;align-items:center;font-size:.72rem;color:var(--muted);}
+    .modal-u-sel-bar button{cursor:pointer;border:1px solid var(--border);background:#0b1535;color:var(--muted);border-radius:5px;padding:.15rem .5rem;font-size:.69rem;}
+    .modal-u-sel-bar button:hover{border-color:var(--accent);color:var(--accent);}
+    /* tags serveurs */
+    .srv-tags-wrap{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;min-height:28px;padding:.25rem .4rem;background:#070c1a;border:1px solid var(--border);border-radius:7px;cursor:text;}
+    .srv-tags-wrap:focus-within{border-color:var(--accent);}
+    .srv-tag{display:flex;align-items:center;gap:.25rem;font-size:.74rem;font-weight:700;padding:.15rem .45rem;border-radius:5px;background:#0a1e40;color:#93c5fd;border:1px solid #1e3d80;font-family:Consolas,monospace;}
+    .srv-tag .rm{cursor:pointer;color:#60a5fa;font-weight:900;font-size:.7rem;line-height:1;}
+    .srv-tag .rm:hover{color:#f87171;}
+    .srv-tags-input{border:none;background:transparent;color:var(--text);font-size:.8rem;outline:none;min-width:120px;flex:1;padding:.05rem .1rem;}
+    .srv-ac{position:absolute;z-index:600;background:#0f1830;border:1px solid var(--border);border-radius:8px;overflow:hidden;box-shadow:0 8px 24px #00000099;display:none;min-width:240px;}
+    .srv-ac.open{display:block;}
+    .srv-ac-item{padding:.4rem .7rem;font-size:.78rem;cursor:pointer;color:var(--text);}
+    .srv-ac-item:hover,.srv-ac-item.focused{background:#1a2a55;}
+    .srv-ac-item .srv-ac-id{font-family:Consolas,monospace;color:#93c5fd;font-size:.74rem;}
+    .srv-ac-item .srv-ac-rack{color:var(--muted);font-size:.68rem;}
+    .modal-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.2rem;}
+    .modal-btn-cancel{cursor:pointer;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);padding:.38rem .9rem;font-size:.8rem;}
+    .modal-btn-cancel:hover{color:var(--text);}
+    .modal-btn-ok{cursor:pointer;border-radius:7px;border:none;background:linear-gradient(180deg,#7c3aed,#4c1d95);color:#fff;padding:.38rem 1rem;font-size:.8rem;font-weight:700;}
+    .modal-btn-ok:hover{filter:brightness(1.15);}
+    .modal-btn-ok:disabled{opacity:.4;cursor:not-allowed;filter:none;}
+    .modal-hint{font-size:.72rem;color:var(--muted);}
+
+    /* ══ TOOLTIP ══ */
+    .rack-tooltip{display:none;position:fixed;z-index:300;background:#080f22;border:1px solid var(--border);border-radius:8px;padding:.55rem .75rem;font-size:.8rem;pointer-events:none;max-width:250px;box-shadow:0 4px 20px #000000bb;line-height:1.65;}
+    .rack-tooltip.visible{display:block;}
+
+    ::-webkit-scrollbar{width:5px;height:5px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:#1e2e58;border-radius:3px;}
+  </style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="logo">DC<span>Rack</span> Viz</div>
+  <div class="tagline">Visualisation des baies datacentre</div>
+  <div class="header-right">
+    <span class="ds-badge" id="dsBadge">Données exemple</span>
+    <button class="btn-sm" id="loadSampleButton">Exemple</button>
+    <button class="btn-sm" id="loadTestButton">Test</button>
+    <button class="btn-sm" id="importDataButton">⬆ Importer JSON</button>
+    <input id="importDataInput" type="file" accept="application/json,.json" hidden/>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="tab active" data-tab="locate"><span class="tab-icon">🔍</span>Localiser un serveur</div>
+  <div class="tab" data-tab="explore"><span class="tab-icon">🗺</span>Explorer les baies</div>
+  <div class="tab" data-tab="place"><span class="tab-icon">📦</span>Trouver un emplacement</div>
+</nav>
+
+<!-- PAGE 1 : LOCALISER -->
+<div class="page active" id="page-locate">
+  <div class="locate-hero">
+    <h2>Rechercher un serveur par identifiant</h2>
+    <div class="search-wrap">
+      <input id="locateInput" type="text" placeholder="Ex : SRV-10024 ou PAR-10…" autocomplete="off"/>
+      <span class="search-clear" id="locateClear">✕</span>
+      <div class="autocomplete" id="autocomplete"></div>
+    </div>
+  </div>
+  <div class="locate-result" id="locateResult">
+    <div class="server-card" id="serverCard"></div>
+    <div class="locate-rack-wrap" id="locateRackWrap">
+      <div class="lrw-header">
+        <span class="lrw-title" id="lrwTitle"></span>
+        <span class="lrw-meta" id="lrwMeta"></span>
+      </div>
+      <div class="lrw-chassis-wrap" id="lrwChassisWrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 2 : EXPLORER -->
+<div class="page" id="page-explore">
+  <aside class="sidebar">
+    <h3>Datacentre</h3>
+    <select class="sb-select" id="explDcSelect"></select>
+    <h3>Baie</h3>
+    <select class="sb-select" id="explRackSelect"></select>
+    <div class="sb-legend">
+      <span><i class="dot occupied"></i>Occupé</span>
+      <span><i class="dot free"></i>Libre</span>
+      <span><i class="dot blocked"></i>Bloqué</span>
+      <span><i class="dot reserved"></i>Réservé</span>
+    </div>
+  </aside>
+  <div class="explore-main">
+    <div class="rack-list-panel">
+      <h2>Baies du datacentre</h2>
+      <div class="rack-grid" id="explRackGrid"></div>
+    </div>
+    <div class="visualizer-panel">
+      <div class="viz-header">
+        <h2 id="explRackTitle">Sélectionnez une baie</h2>
+        <div id="explRackStats" class="rack-stats"></div>
+      </div>
+      <div id="explRackMeta" class="rack-meta"></div>
+      <div id="explRackVisualizer" style="flex:1;min-height:0;display:flex;flex-direction:column;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 3 : PLACER -->
+<div class="page" id="page-place">
+  <div class="place-form">
+    <div class="pf-panel">
+      <h3>Mode de saisie</h3>
+      <div style="display:flex;gap:.4rem;">
+        <button class="pf-mode-btn active" id="modeManual" onclick="setPlaceMode('manual')">✏️ Manuel</button>
+        <button class="pf-mode-btn" id="modeRef" onclick="setPlaceMode('ref')">🔖 Référence</button>
+      </div>
+    </div>
+    <!-- MODE MANUEL -->
+    <div id="placeManualPanel" class="pf-panel">
+      <h3>Modèle de serveur</h3>
+      <div class="pf-label">Hauteur</div>
+      <select class="pf-input" id="placeModel">
+        <option value="1">1U — Serveur standard</option>
+        <option value="2" selected>2U — Double hauteur</option>
+        <option value="4">4U — GPU / Stockage</option>
+      </select>
+      <div class="pf-label">Consommation (W)</div>
+      <input class="pf-input" id="placePower" type="number" value="400" min="50" max="3000"/>
+      <div class="pf-label">Dégagement thermique (BTU/h)</div>
+      <input class="pf-input" id="placeHeat" type="number" value="1400" min="100" max="10000"/>
+    </div>
+    <!-- MODE RÉFÉRENCE -->
+    <div id="placeRefPanel" class="pf-panel" style="display:none">
+      <h3>Référence serveur à racker</h3>
+      <div class="pf-label">Rechercher une référence</div>
+      <div style="position:relative">
+        <input class="pf-input" id="placeRefInput" type="text" placeholder="Ex : Dell R750, HP DL360…" autocomplete="off"/>
+        <div class="autocomplete" id="placeRefAc" style="z-index:200"></div>
+      </div>
+      <div id="placeRefCard" style="display:none;margin-top:.5rem;padding:.55rem .65rem;background:#080f20;border:1px solid var(--border);border-radius:7px;font-size:.76rem;line-height:1.7">
+      </div>
+      <div class="pf-label" style="margin-top:.4rem">ou choisir dans le catalogue</div>
+      <select class="pf-input" id="placeRefSelect"><option value="">— Sélectionner —</option></select>
+    </div>
+    <div class="pf-panel">
+      <h3>Critères</h3>
+      <div class="pf-label">Datacentre</div>
+      <select class="pf-input" id="placeDc"><option value="">— Tous —</option></select>
+      <div class="pf-label">Priorité</div>
+      <select class="pf-input" id="placePriority">
+        <option value="balanced">Équilibrée</option>
+        <option value="energy">Performance énergétique</option>
+        <option value="cooling">Refroidissement</option>
+        <option value="proximity">Compatibilité / charge</option>
+      </select>
+    </div>
+    <button class="btn-primary" id="placeSearch">🔎 Trouver des emplacements</button>
+    <button class="btn-secondary" id="placeReset">Réinitialiser</button>
+  </div>
+  <div class="place-results">
+    <h3 id="placeResultsTitle" style="color:var(--muted)">Renseignez les critères puis lancez la recherche</h3>
+    <div class="suggestions-list" id="suggestionsList"></div>
+  </div>
+</div>
+
+<div class="rack-tooltip" id="rackTooltip"></div>
+
+<!-- MODALE RÉSERVATION -->
+<div class="modal-overlay" id="reserveModal">
+  <div class="modal-box">
+    <h3>📌 Réserver des U libres</h3>
+    <div class="modal-sub" id="reserveModalContext"></div>
+
+    <!-- Sélection des U via cases à cocher -->
+    <div class="modal-label-row">
+      <label>U à réserver <span id="reserveUCount" style="color:var(--accent)"></span></label>
+      <div class="modal-u-sel-bar">
+        <span id="reserveUHint" style="color:var(--muted)"></span>
+        <div style="display:flex;gap:.35rem">
+          <button id="reserveSelAll">Tout sélectionner</button>
+          <button id="reserveSelNone">Tout décocher</button>
+        </div>
+      </div>
+      <div class="modal-u-grid" id="reserveUGrid"></div>
+    </div>
+
+    <!-- Libellé projet -->
+    <div class="modal-label-row">
+      <label>Libellé de réservation (projet, référence…)</label>
+      <input class="modal-input" id="reserveLabel" type="text" placeholder="Ex : PROJ-ATLAS, maintenance…" maxlength="60"/>
+    </div>
+
+    <!-- Lier des serveurs -->
+    <div class="modal-label-row">
+      <label>Serveur(s) lié(s) <span style="font-weight:400;color:var(--muted)">(optionnel — saisir ID ou chercher)</span></label>
+      <div style="position:relative">
+        <div class="srv-tags-wrap" id="srvTagsWrap">
+          <div id="srvTagsList"></div>
+          <input class="srv-tags-input" id="srvTagsInput" placeholder="SRV-BX-0001, SRV-NTE-… ou tapez pour chercher" autocomplete="off"/>
+        </div>
+        <div class="srv-ac" id="srvAc"></div>
+      </div>
+      <div style="font-size:.68rem;color:var(--muted);margin-top:.15rem">Tapez un ID ou une partie, appuyez <kbd style='background:#1a2a55;border-radius:3px;padding:0 3px'>Entrée</kbd> ou <kbd style='background:#1a2a55;border-radius:3px;padding:0 3px'>,</kbd> pour valider</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="modal-btn-cancel" id="reserveCancel">Annuler</button>
+      <button class="modal-btn-ok" id="reserveOk" disabled>✓ Confirmer la réservation</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  DONNÉES
+// ══════════════════════════════════════════════════════════════
+var rackTypePortMapping = {
+  TYPE_A_48:{label:"Type A (48U)",capacityU:48,mapPortByU:function(u){return"A-P"+String(u).padStart(2,"0");}},
+  TYPE_B_96:{label:"Type B (96U)",capacityU:96,mapPortByU:function(u){return"B-SLOT-"+String(97-u).padStart(2,"0");}}
+};
+
+var serverHistory = {
+  "SRV-10001":[{d:"2026-03-10",t:"Remplacement RAM DDR5 64Go"},{d:"2025-11-22",t:"Mise à jour firmware BIOS 3.1"},{d:"2025-08-05",t:"Installation — mise en production"}],
+  "SRV-10024":[{d:"2026-02-14",t:"Incident réseau — câble remplacé"},{d:"2025-12-01",t:"Ajout disque NVMe 4To"},{d:"2025-06-18",t:"Installation — mise en production"}],
+  "SRV-10032":[{d:"2026-01-30",t:"Redémarrage d'urgence (surchauffe)"},{d:"2025-09-12",t:"Installation — mise en production"}],
+  "SRV-10045":[{d:"2025-10-01",t:"Installation — mise en production"}],
+  "SRV-PAR-10001":[{d:"2026-03-12",t:"Contrôle préventif OK"},{d:"2026-01-08",t:"Remplacement ventilateur"},{d:"2025-05-20",t:"Installation — mise en production"}],
+  "SRV-PAR-10002":[{d:"2026-02-28",t:"Upgrade CPU 2×32c"},{d:"2025-07-14",t:"Installation — mise en production"}],
+  "SRV-PAR-12001":[{d:"2026-03-01",t:"Ajout carte GPU A100"},{d:"2025-11-11",t:"Remplacement PSU"},{d:"2025-04-02",t:"Installation — mise en production"}]
+};
+
+// ── Catalogue de modèles de serveurs internes (codes SAP)
+var serverCatalog = [
+  {id:"SAP-1000100",label:"SRV-COMPUTE-1U-STD",   heightU:1, powerW:320, heatBTU:1092, cooling:"aircooling", notes:"Serveur compute standard 1U — rack générique"},
+  {id:"SAP-1000101",label:"SRV-COMPUTE-1U-HF",    heightU:1, powerW:480, heatBTU:1638, cooling:"aircooling", notes:"Serveur compute haute fréquence 1U"},
+  {id:"SAP-1000102",label:"SRV-WEB-1U-STD",       heightU:1, powerW:260, heatBTU:887,  cooling:"aircooling", notes:"Serveur web frontal 1U, basse consommation"},
+  {id:"SAP-1000103",label:"SRV-DB-1U-STD",        heightU:1, powerW:410, heatBTU:1400, cooling:"aircooling", notes:"Serveur base de données 1U"},
+  {id:"SAP-1000104",label:"SRV-CACHE-1U",         heightU:1, powerW:290, heatBTU:990,  cooling:"aircooling", notes:"Serveur cache/Redis 1U"},
+  {id:"SAP-1000105",label:"SRV-BACKUP-1U",        heightU:1, powerW:350, heatBTU:1195, cooling:"aircooling", notes:"Serveur backup/archivage 1U"},
+  {id:"SAP-1000200",label:"SRV-COMPUTE-2U-HPC",   heightU:2, powerW:780, heatBTU:2663, cooling:"aircooling", notes:"Serveur HPC 2U — usage limité"},
+  {id:"SAP-1000201",label:"SRV-STORAGE-2U",       heightU:2, powerW:650, heatBTU:2218, cooling:"aircooling", notes:"Serveur stockage dense 2U — usage limité"},
+  {id:"SAP-1000400",label:"SRV-GPU-4U-WC",        heightU:4, powerW:2200,heatBTU:7507, cooling:"watercooling",notes:"Serveur GPU 4U watercooling — très rare"},
+  {id:"SAP-1000401",label:"SRV-AI-4U-WC",         heightU:4, powerW:3000,heatBTU:10237,cooling:"watercooling",notes:"Serveur IA/LLM 4U watercooling — très rare"}
+];
+
+var sampleDatacentres = [
+  // ═══ DC BORDEAUX (3 racks A48 + 3 racks B96 = 15 baies 96U + 48U) ═══
+  {id:"dc-bx-1",name:"DC Bordeaux Principal",location:"Bordeaux, FR",pue:1.38,cooling:"Air froid",racks:[
+    {id:"R-BX-001",name:"R-BX-001",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-BX-0001",uStart:1,heightU:1},{id:"SRV-BX-0002",uStart:2,heightU:1},{id:"SRV-BX-0003",uStart:3,heightU:1},
+        {id:"SRV-BX-0004",uStart:4,heightU:1},{id:"SRV-BX-0005",uStart:5,heightU:1},{id:"SRV-BX-0006",uStart:6,heightU:1},
+        {id:"SRV-BX-0007",uStart:7,heightU:1},{id:"SRV-BX-0008",uStart:8,heightU:1},{id:"SRV-BX-0009",uStart:9,heightU:1},
+        {id:"SRV-BX-0010",uStart:10,heightU:1},{id:"SRV-BX-0011",uStart:11,heightU:1},{id:"SRV-BX-0012",uStart:12,heightU:1},
+        {id:"SRV-BX-0013",uStart:13,heightU:1},{id:"SRV-BX-0014",uStart:14,heightU:1},{id:"SRV-BX-0015",uStart:15,heightU:1},
+        {id:"SRV-BX-0016",uStart:16,heightU:1},{id:"SRV-BX-0017",uStart:17,heightU:1},{id:"SRV-BX-0018",uStart:18,heightU:1},
+        {id:"SRV-BX-0019",uStart:19,heightU:1},{id:"SRV-BX-0020",uStart:21,heightU:2}
+      ],
+      blocked:[{u:33,label:"Rail HS"},{u:34,label:"Rail HS"},{u:35,label:"Rail HS"},{u:36,label:"Rail HS"}],
+      reserved:[{u:91,label:"PROJ-RHONE"},{u:92,label:"PROJ-RHONE"},{u:93,label:"PROJ-RHONE"},{u:94,label:"PROJ-RHONE"}]},
+    {id:"R-BX-002",name:"R-BX-002",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-BX-0021",uStart:1,heightU:1},{id:"SRV-BX-0022",uStart:2,heightU:1},{id:"SRV-BX-0023",uStart:3,heightU:1},
+        {id:"SRV-BX-0024",uStart:4,heightU:1},{id:"SRV-BX-0025",uStart:5,heightU:1},{id:"SRV-BX-0026",uStart:6,heightU:1},
+        {id:"SRV-BX-0027",uStart:7,heightU:1},{id:"SRV-BX-0028",uStart:8,heightU:1},{id:"SRV-BX-0029",uStart:9,heightU:1},
+        {id:"SRV-BX-0030",uStart:10,heightU:1},{id:"SRV-BX-0031",uStart:11,heightU:1},{id:"SRV-BX-0032",uStart:12,heightU:1},
+        {id:"SRV-BX-0033",uStart:13,heightU:1},{id:"SRV-BX-0034",uStart:14,heightU:1},{id:"SRV-BX-0035",uStart:15,heightU:1},
+        {id:"SRV-BX-0036",uStart:16,heightU:1},{id:"SRV-BX-0037",uStart:17,heightU:1},{id:"SRV-BX-0038",uStart:18,heightU:1},
+        {id:"SRV-BX-0039",uStart:19,heightU:1},{id:"SRV-BX-0040",uStart:21,heightU:2}
+      ],
+      blocked:[{u:55,label:"Tiroir fibre"},{u:56,label:"Tiroir fibre"},{u:57,label:"Tiroir fibre"},{u:58,label:"Tiroir fibre"}],
+      reserved:[{u:89,label:"PROJ-GARONNE"},{u:90,label:"PROJ-GARONNE"},{u:91,label:"PROJ-GARONNE"},{u:92,label:"PROJ-GARONNE"}]},
+    {id:"R-BX-003",name:"R-BX-003",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-BX-0041",uStart:1,heightU:1},{id:"SRV-BX-0042",uStart:2,heightU:1},{id:"SRV-BX-0043",uStart:3,heightU:1},
+        {id:"SRV-BX-0044",uStart:4,heightU:1},{id:"SRV-BX-0045",uStart:5,heightU:1},{id:"SRV-BX-0046",uStart:6,heightU:1},
+        {id:"SRV-BX-0047",uStart:7,heightU:1},{id:"SRV-BX-0048",uStart:8,heightU:1},{id:"SRV-BX-0049",uStart:9,heightU:1},
+        {id:"SRV-BX-0050",uStart:10,heightU:1},{id:"SRV-BX-0051",uStart:11,heightU:1},{id:"SRV-BX-0052",uStart:12,heightU:1},
+        {id:"SRV-BX-0053",uStart:13,heightU:1},{id:"SRV-BX-0054",uStart:14,heightU:1},{id:"SRV-BX-0055",uStart:15,heightU:1},
+        {id:"SRV-BX-0056",uStart:16,heightU:1},{id:"SRV-BX-0057",uStart:17,heightU:1},{id:"SRV-BX-0058",uStart:19,heightU:2}
+      ],
+      blocked:[{u:1,label:"PDU+câblage"},{u:2,label:"PDU+câblage"}],
+      reserved:[{u:85,label:"PROJ-DORDOGNE"},{u:86,label:"PROJ-DORDOGNE"},{u:87,label:"PROJ-DORDOGNE"},{u:88,label:"PROJ-DORDOGNE"}]},
+    {id:"R-BX-004",name:"R-BX-004",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-BX-0061",uStart:1,heightU:1},{id:"SRV-BX-0062",uStart:2,heightU:1},{id:"SRV-BX-0063",uStart:3,heightU:1},
+        {id:"SRV-BX-0064",uStart:4,heightU:1},{id:"SRV-BX-0065",uStart:5,heightU:1},{id:"SRV-BX-0066",uStart:6,heightU:1},
+        {id:"SRV-BX-0067",uStart:7,heightU:1},{id:"SRV-BX-0068",uStart:8,heightU:1},{id:"SRV-BX-0069",uStart:9,heightU:1},
+        {id:"SRV-BX-0070",uStart:10,heightU:1},{id:"SRV-BX-0071",uStart:11,heightU:1},{id:"SRV-BX-0072",uStart:12,heightU:1},
+        {id:"SRV-BX-0073",uStart:13,heightU:1},{id:"SRV-BX-0074",uStart:14,heightU:1},{id:"SRV-BX-0075",uStart:15,heightU:1},
+        {id:"SRV-BX-0076",uStart:16,heightU:1},{id:"SRV-BX-0077",uStart:17,heightU:1},{id:"SRV-BX-0078",uStart:18,heightU:1},
+        {id:"SRV-BX-0079",uStart:19,heightU:1},{id:"SRV-BX-0080",uStart:21,heightU:2}
+      ],
+      blocked:[{u:28,label:"Vis manquante"}],
+      reserved:[{u:41,label:"PROJ-MÉDOC"},{u:42,label:"PROJ-MÉDOC"}]},
+    {id:"R-BX-005",name:"R-BX-005",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-BX-0081",uStart:1,heightU:1},{id:"SRV-BX-0082",uStart:2,heightU:1},{id:"SRV-BX-0083",uStart:3,heightU:1},
+        {id:"SRV-BX-0084",uStart:4,heightU:1},{id:"SRV-BX-0085",uStart:5,heightU:1},{id:"SRV-BX-0086",uStart:6,heightU:1},
+        {id:"SRV-BX-0087",uStart:7,heightU:1},{id:"SRV-BX-0088",uStart:8,heightU:1},{id:"SRV-BX-0089",uStart:9,heightU:1},
+        {id:"SRV-BX-0090",uStart:10,heightU:1},{id:"SRV-BX-0091",uStart:11,heightU:1},{id:"SRV-BX-0092",uStart:12,heightU:1},
+        {id:"SRV-BX-0093",uStart:13,heightU:1},{id:"SRV-BX-0094",uStart:14,heightU:1},{id:"SRV-BX-0095",uStart:15,heightU:1}
+      ],
+      blocked:[{u:31,label:"Capuchon KVM"},{u:32,label:"Capuchon KVM"},{u:33,label:"Capuchon KVM"}],
+      reserved:[{u:45,label:"PROJ-GRAVE"},{u:46,label:"PROJ-GRAVE"},{u:47,label:"PROJ-GRAVE"},{u:48,label:"PROJ-GRAVE"}]},
+    {id:"R-BX-006",name:"R-BX-006",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-BX-0101",uStart:1,heightU:1},{id:"SRV-BX-0102",uStart:3,heightU:2},{id:"SRV-BX-0103",uStart:5,heightU:2},
+        {id:"SRV-BX-0104",uStart:7,heightU:4},{id:"SRV-BX-0105",uStart:11,heightU:2},{id:"SRV-BX-0106",uStart:13,heightU:2},
+        {id:"SRV-BX-0107",uStart:15,heightU:1},{id:"SRV-BX-0108",uStart:17,heightU:4},{id:"SRV-BX-0109",uStart:21,heightU:2}
+      ],
+      blocked:[{u:24,label:"Condensation"},{u:25,label:"Condensation"},{u:26,label:"Condensation"}],
+      reserved:[{u:43,label:"PROJ-PAUILLAC"},{u:44,label:"PROJ-PAUILLAC"}]},
+    {id:"R-BX-007",name:"R-BX-007",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-BX-0111",uStart:1,heightU:2},{id:"SRV-BX-0112",uStart:3,heightU:4},{id:"SRV-BX-0113",uStart:7,heightU:4},
+        {id:"SRV-BX-0114",uStart:11,heightU:2},{id:"SRV-BX-0115",uStart:13,heightU:2},{id:"SRV-BX-0116",uStart:15,heightU:2},
+        {id:"SRV-BX-0117",uStart:17,heightU:4},{id:"SRV-BX-0118",uStart:21,heightU:4},{id:"SRV-BX-0119",uStart:25,heightU:2},
+        {id:"SRV-BX-0120",uStart:27,heightU:2}
+      ],
+      blocked:[{u:44,label:"Alim KO"},{u:45,label:"Alim KO"},{u:46,label:"Alim KO"},{u:47,label:"Alim KO"}],
+      reserved:[{u:93,label:"PROJ-SAINT-EMILION"},{u:94,label:"PROJ-SAINT-EMILION"},{u:95,label:"PROJ-SAINT-EMILION"},{u:96,label:"PROJ-SAINT-EMILION"}]},
+    {id:"R-BX-008",name:"R-BX-008",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-BX-0131",uStart:5,heightU:4},{id:"SRV-BX-0132",uStart:9,heightU:4},{id:"SRV-BX-0133",uStart:13,heightU:2},
+        {id:"SRV-BX-0134",uStart:15,heightU:2},{id:"SRV-BX-0135",uStart:17,heightU:4},{id:"SRV-BX-0136",uStart:21,heightU:4},
+        {id:"SRV-BX-0137",uStart:25,heightU:2},{id:"SRV-BX-0138",uStart:27,heightU:2},{id:"SRV-BX-0139",uStart:29,heightU:4},
+        {id:"SRV-BX-0140",uStart:33,heightU:2},{id:"SRV-BX-0141",uStart:35,heightU:2}
+      ],
+      blocked:[{u:50,label:"PDU plein"},{u:51,label:"PDU plein"},{u:52,label:"PDU plein"}],
+      reserved:[{u:83,label:"PROJ-PESSAC"},{u:84,label:"PROJ-PESSAC"},{u:85,label:"PROJ-PESSAC"}]},
+    {id:"R-BX-009",name:"R-BX-009",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-BX-0151",uStart:1,heightU:2},{id:"SRV-BX-0152",uStart:3,heightU:4},{id:"SRV-BX-0153",uStart:7,heightU:2},
+        {id:"SRV-BX-0154",uStart:9,heightU:2},{id:"SRV-BX-0155",uStart:11,heightU:4},{id:"SRV-BX-0156",uStart:15,heightU:2},
+        {id:"SRV-BX-0157",uStart:17,heightU:2},{id:"SRV-BX-0158",uStart:19,heightU:2},{id:"SRV-BX-0159",uStart:21,heightU:4},
+        {id:"SRV-BX-0160",uStart:25,heightU:2},{id:"SRV-BX-0161",uStart:27,heightU:2}
+      ],
+      blocked:[{u:30,label:"Câble coupé"},{u:31,label:"Câble coupé"}],
+      reserved:[{u:45,label:"PROJ-MÉRIGNAC"},{u:46,label:"PROJ-MÉRIGNAC"}]},
+    {id:"R-BX-010",name:"R-BX-010",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-BX-0171",uStart:5,heightU:4},{id:"SRV-BX-0172",uStart:9,heightU:2},{id:"SRV-BX-0173",uStart:11,heightU:2},
+        {id:"SRV-BX-0174",uStart:13,heightU:4},{id:"SRV-BX-0175",uStart:17,heightU:2},{id:"SRV-BX-0176",uStart:19,heightU:2},
+        {id:"SRV-BX-0177",uStart:21,heightU:2},{id:"SRV-BX-0178",uStart:23,heightU:4},{id:"SRV-BX-0179",uStart:27,heightU:2},
+        {id:"SRV-BX-0180",uStart:29,heightU:2},{id:"SRV-BX-0181",uStart:31,heightU:2}
+      ],
+      blocked:[{u:1,label:"Réservé backbone"},{u:2,label:"Réservé backbone"},{u:3,label:"Réservé backbone"},{u:4,label:"Réservé backbone"}],
+      reserved:[{u:43,label:"PROJ-BACALAN"},{u:44,label:"PROJ-BACALAN"}]},
+    {id:"R-BX-011",name:"R-BX-011",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-BX-0191",uStart:1,heightU:2},{id:"SRV-BX-0192",uStart:3,heightU:2},{id:"SRV-BX-0193",uStart:5,heightU:2},
+        {id:"SRV-BX-0194",uStart:7,heightU:4},{id:"SRV-BX-0195",uStart:11,heightU:4},{id:"SRV-BX-0196",uStart:15,heightU:2},
+        {id:"SRV-BX-0197",uStart:17,heightU:2},{id:"SRV-BX-0198",uStart:19,heightU:4},{id:"SRV-BX-0199",uStart:23,heightU:2},
+        {id:"SRV-BX-0200",uStart:25,heightU:2},{id:"SRV-BX-0201",uStart:27,heightU:4},{id:"SRV-BX-0202",uStart:31,heightU:2},
+        {id:"SRV-BX-0203",uStart:33,heightU:2},{id:"SRV-BX-0204",uStart:35,heightU:4},{id:"SRV-BX-0205",uStart:39,heightU:2}
+      ],
+      blocked:[{u:48,label:"Fibre management"},{u:49,label:"Fibre management"},{u:50,label:"Fibre management"}],
+      reserved:[{u:91,label:"PROJ-FLOIRAC"},{u:92,label:"PROJ-FLOIRAC"},{u:93,label:"PROJ-FLOIRAC"},{u:94,label:"PROJ-FLOIRAC"}]},
+    {id:"R-BX-012",name:"R-BX-012",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-BX-0211",uStart:3,heightU:4},{id:"SRV-BX-0212",uStart:7,heightU:4},{id:"SRV-BX-0213",uStart:11,heightU:4},
+        {id:"SRV-BX-0214",uStart:15,heightU:4},{id:"SRV-BX-0215",uStart:19,heightU:4},{id:"SRV-BX-0216",uStart:23,heightU:4},
+        {id:"SRV-BX-0217",uStart:27,heightU:4},{id:"SRV-BX-0218",uStart:31,heightU:4},{id:"SRV-BX-0219",uStart:35,heightU:4},
+        {id:"SRV-BX-0220",uStart:39,heightU:4},{id:"SRV-BX-0221",uStart:43,heightU:4},{id:"SRV-BX-0222",uStart:47,heightU:4}
+      ],
+      blocked:[{u:1,label:"Câblage HPC"},{u:2,label:"Câblage HPC"}],
+      reserved:[{u:93,label:"PROJ-HPC-GPU"},{u:94,label:"PROJ-HPC-GPU"},{u:95,label:"PROJ-HPC-GPU"},{u:96,label:"PROJ-HPC-GPU"}]},
+    {id:"R-BX-013",name:"R-BX-013",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-BX-0231",uStart:1,heightU:1},{id:"SRV-BX-0232",uStart:3,heightU:2},{id:"SRV-BX-0233",uStart:5,heightU:4},
+        {id:"SRV-BX-0234",uStart:9,heightU:2},{id:"SRV-BX-0235",uStart:11,heightU:2},{id:"SRV-BX-0236",uStart:13,heightU:2},
+        {id:"SRV-BX-0237",uStart:15,heightU:4},{id:"SRV-BX-0238",uStart:19,heightU:2},{id:"SRV-BX-0239",uStart:21,heightU:2},
+        {id:"SRV-BX-0240",uStart:23,heightU:4},{id:"SRV-BX-0241",uStart:27,heightU:2},{id:"SRV-BX-0242",uStart:29,heightU:2}
+      ],
+      blocked:[],
+      reserved:[{u:37,label:"PROJ-SAINT-JEAN"},{u:38,label:"PROJ-SAINT-JEAN"},{u:39,label:"PROJ-SAINT-JEAN"},{u:40,label:"PROJ-SAINT-JEAN"}]},
+    {id:"R-BX-014",name:"R-BX-014",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-BX-0251",uStart:7,heightU:4},{id:"SRV-BX-0252",uStart:11,heightU:2},{id:"SRV-BX-0253",uStart:13,heightU:2},
+        {id:"SRV-BX-0254",uStart:15,heightU:4},{id:"SRV-BX-0255",uStart:19,heightU:2},{id:"SRV-BX-0256",uStart:21,heightU:2},
+        {id:"SRV-BX-0257",uStart:23,heightU:2},{id:"SRV-BX-0258",uStart:25,heightU:4},{id:"SRV-BX-0259",uStart:29,heightU:2}
+      ],
+      blocked:[{u:1,label:"Rack PDU"},{u:2,label:"Rack PDU"},{u:3,label:"Rack PDU"},{u:4,label:"Rack PDU"},{u:5,label:"Rack PDU"},{u:6,label:"Rack PDU"}],
+      reserved:[{u:43,label:"PROJ-CHARTRONS"},{u:44,label:"PROJ-CHARTRONS"}]},
+    {id:"R-BX-015",name:"R-BX-015",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-BX-0271",uStart:1,heightU:2},{id:"SRV-BX-0272",uStart:3,heightU:2},{id:"SRV-BX-0273",uStart:5,heightU:4},
+        {id:"SRV-BX-0274",uStart:9,heightU:4},{id:"SRV-BX-0275",uStart:13,heightU:2},{id:"SRV-BX-0276",uStart:15,heightU:2},
+        {id:"SRV-BX-0277",uStart:17,heightU:4},{id:"SRV-BX-0278",uStart:21,heightU:4},{id:"SRV-BX-0279",uStart:25,heightU:2},
+        {id:"SRV-BX-0280",uStart:27,heightU:2}
+      ],
+      blocked:[{u:60,label:"Câble Infra"},{u:61,label:"Câble Infra"},{u:62,label:"Câble Infra"}],
+      reserved:[{u:89,label:"PROJ-VICTOIRE"},{u:90,label:"PROJ-VICTOIRE"},{u:91,label:"PROJ-VICTOIRE"},{u:92,label:"PROJ-VICTOIRE"}]}
+  ]},
+  // ═══ DC NANTES ═══
+  {id:"dc-nantes-1",name:"DC Nantes Atlantique",location:"Nantes, FR",pue:1.22,cooling:"Eau glacée",racks:[
+    {id:"R-NTS-001",name:"R-NTS-001",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-NTS-1001",uStart:1,heightU:4},{id:"SRV-NTS-1002",uStart:5,heightU:4},{id:"SRV-NTS-1003",uStart:9,heightU:2},
+        {id:"SRV-NTS-1004",uStart:11,heightU:2},{id:"SRV-NTS-1005",uStart:13,heightU:4},{id:"SRV-NTS-1006",uStart:17,heightU:4},
+        {id:"SRV-NTS-1007",uStart:21,heightU:2},{id:"SRV-NTS-1008",uStart:23,heightU:2},{id:"SRV-NTS-1009",uStart:25,heightU:4},
+        {id:"SRV-NTS-1010",uStart:29,heightU:4},{id:"SRV-NTS-1011",uStart:33,heightU:2},{id:"SRV-NTS-1012",uStart:35,heightU:2},
+        {id:"SRV-NTS-1013",uStart:37,heightU:4},{id:"SRV-NTS-1014",uStart:41,heightU:2}
+      ],
+      blocked:[{u:54,label:"Câble HT"},{u:55,label:"Câble HT"}],
+      reserved:[{u:91,label:"PROJ-LOIRE"},{u:92,label:"PROJ-LOIRE"},{u:93,label:"PROJ-LOIRE"},{u:94,label:"PROJ-LOIRE"}]},
+    {id:"R-NTS-002",name:"R-NTS-002",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-NTS-1021",uStart:3,heightU:2},{id:"SRV-NTS-1022",uStart:5,heightU:2},{id:"SRV-NTS-1023",uStart:7,heightU:4},
+        {id:"SRV-NTS-1024",uStart:11,heightU:4},{id:"SRV-NTS-1025",uStart:15,heightU:2},{id:"SRV-NTS-1026",uStart:17,heightU:2},
+        {id:"SRV-NTS-1027",uStart:19,heightU:4},{id:"SRV-NTS-1028",uStart:23,heightU:4},{id:"SRV-NTS-1029",uStart:27,heightU:2},
+        {id:"SRV-NTS-1030",uStart:29,heightU:2},{id:"SRV-NTS-1031",uStart:31,heightU:4},{id:"SRV-NTS-1032",uStart:35,heightU:4},
+        {id:"SRV-NTS-1033",uStart:39,heightU:2},{id:"SRV-NTS-1034",uStart:41,heightU:2}
+      ],
+      blocked:[{u:1,label:"PDU réservé"},{u:2,label:"PDU réservé"}],
+      reserved:[{u:87,label:"PROJ-ERDRE"},{u:88,label:"PROJ-ERDRE"},{u:89,label:"PROJ-ERDRE"},{u:90,label:"PROJ-ERDRE"}]},
+    {id:"R-NTS-003",name:"R-NTS-003",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-NTS-1041",uStart:1,heightU:2},{id:"SRV-NTS-1042",uStart:3,heightU:2},{id:"SRV-NTS-1043",uStart:5,heightU:4},
+        {id:"SRV-NTS-1044",uStart:9,heightU:2},{id:"SRV-NTS-1045",uStart:11,heightU:2},{id:"SRV-NTS-1046",uStart:13,heightU:4},
+        {id:"SRV-NTS-1047",uStart:17,heightU:2},{id:"SRV-NTS-1048",uStart:19,heightU:2},{id:"SRV-NTS-1049",uStart:21,heightU:2},
+        {id:"SRV-NTS-1050",uStart:23,heightU:4}
+      ],
+      blocked:[{u:28,label:"Ventilateur HS"},{u:29,label:"Ventilateur HS"},{u:30,label:"Ventilateur HS"}],
+      reserved:[{u:45,label:"PROJ-SÈVRE"},{u:46,label:"PROJ-SÈVRE"},{u:47,label:"PROJ-SÈVRE"},{u:48,label:"PROJ-SÈVRE"}]},
+    {id:"R-NTS-004",name:"R-NTS-004",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-NTS-1061",uStart:3,heightU:4},{id:"SRV-NTS-1062",uStart:7,heightU:4},{id:"SRV-NTS-1063",uStart:11,heightU:2},
+        {id:"SRV-NTS-1064",uStart:13,heightU:2},{id:"SRV-NTS-1065",uStart:15,heightU:4},{id:"SRV-NTS-1066",uStart:19,heightU:2},
+        {id:"SRV-NTS-1067",uStart:21,heightU:2},{id:"SRV-NTS-1068",uStart:23,heightU:4},{id:"SRV-NTS-1069",uStart:27,heightU:2},
+        {id:"SRV-NTS-1070",uStart:29,heightU:2}
+      ],
+      blocked:[{u:32,label:"Rail endommagé"},{u:33,label:"Rail endommagé"}],
+      reserved:[{u:43,label:"PROJ-MAYENNE"},{u:44,label:"PROJ-MAYENNE"}]},
+    {id:"R-NTS-005",name:"R-NTS-005",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-NTS-1081",uStart:5,heightU:4},{id:"SRV-NTS-1082",uStart:9,heightU:4},{id:"SRV-NTS-1083",uStart:13,heightU:4},
+        {id:"SRV-NTS-1084",uStart:17,heightU:4},{id:"SRV-NTS-1085",uStart:21,heightU:4},{id:"SRV-NTS-1086",uStart:25,heightU:4},
+        {id:"SRV-NTS-1087",uStart:29,heightU:4},{id:"SRV-NTS-1088",uStart:33,heightU:4},{id:"SRV-NTS-1089",uStart:37,heightU:4},
+        {id:"SRV-NTS-1090",uStart:41,heightU:4}
+      ],
+      blocked:[{u:1,label:"Câblage infra"},{u:2,label:"Câblage infra"},{u:3,label:"Câblage infra"},{u:4,label:"Câblage infra"}],
+      reserved:[{u:89,label:"PROJ-CLISSON"},{u:90,label:"PROJ-CLISSON"},{u:91,label:"PROJ-CLISSON"},{u:92,label:"PROJ-CLISSON"}]},
+    {id:"R-NTS-006",name:"R-NTS-006",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-NTS-1101",uStart:1,heightU:1},{id:"SRV-NTS-1102",uStart:3,heightU:2},{id:"SRV-NTS-1103",uStart:5,heightU:2},
+        {id:"SRV-NTS-1104",uStart:7,heightU:4},{id:"SRV-NTS-1105",uStart:11,heightU:2},{id:"SRV-NTS-1106",uStart:13,heightU:2},
+        {id:"SRV-NTS-1107",uStart:15,heightU:4},{id:"SRV-NTS-1108",uStart:19,heightU:2},{id:"SRV-NTS-1109",uStart:21,heightU:2},
+        {id:"SRV-NTS-1110",uStart:23,heightU:4},{id:"SRV-NTS-1111",uStart:27,heightU:2},{id:"SRV-NTS-1112",uStart:29,heightU:2}
+      ],
+      blocked:[{u:31,label:"Short circuit"},{u:32,label:"Short circuit"},{u:33,label:"Short circuit"}],
+      reserved:[{u:45,label:"PROJ-REZÉ"},{u:46,label:"PROJ-REZÉ"}]},
+    {id:"R-NTS-007",name:"R-NTS-007",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-NTS-1121",uStart:1,heightU:2},{id:"SRV-NTS-1122",uStart:3,heightU:4},{id:"SRV-NTS-1123",uStart:7,heightU:4},
+        {id:"SRV-NTS-1124",uStart:11,heightU:2},{id:"SRV-NTS-1125",uStart:13,heightU:2},{id:"SRV-NTS-1126",uStart:15,heightU:4},
+        {id:"SRV-NTS-1127",uStart:19,heightU:4},{id:"SRV-NTS-1128",uStart:23,heightU:2},{id:"SRV-NTS-1129",uStart:25,heightU:2},
+        {id:"SRV-NTS-1130",uStart:27,heightU:4},{id:"SRV-NTS-1131",uStart:31,heightU:4}
+      ],
+      blocked:[{u:40,label:"Maintenance prév."},{u:41,label:"Maintenance prév."}],
+      reserved:[{u:89,label:"PROJ-ORVAULT"},{u:90,label:"PROJ-ORVAULT"},{u:91,label:"PROJ-ORVAULT"},{u:92,label:"PROJ-ORVAULT"}]},
+    {id:"R-NTS-008",name:"R-NTS-008",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-NTS-1141",uStart:3,heightU:2},{id:"SRV-NTS-1142",uStart:5,heightU:2},{id:"SRV-NTS-1143",uStart:7,heightU:4},
+        {id:"SRV-NTS-1144",uStart:11,heightU:2},{id:"SRV-NTS-1145",uStart:13,heightU:2},{id:"SRV-NTS-1146",uStart:15,heightU:4},
+        {id:"SRV-NTS-1147",uStart:19,heightU:2},{id:"SRV-NTS-1148",uStart:21,heightU:2},{id:"SRV-NTS-1149",uStart:23,heightU:2},
+        {id:"SRV-NTS-1150",uStart:25,heightU:4},{id:"SRV-NTS-1151",uStart:29,heightU:2}
+      ],
+      blocked:[{u:32,label:"Patte brisée"},{u:33,label:"Patte brisée"}],
+      reserved:[{u:43,label:"PROJ-COUËRON"},{u:44,label:"PROJ-COUËRON"}]},
+    {id:"R-NTS-009",name:"R-NTS-009",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-NTS-1161",uStart:7,heightU:4},{id:"SRV-NTS-1162",uStart:11,heightU:4},{id:"SRV-NTS-1163",uStart:15,heightU:4},
+        {id:"SRV-NTS-1164",uStart:19,heightU:4},{id:"SRV-NTS-1165",uStart:23,heightU:2},{id:"SRV-NTS-1166",uStart:25,heightU:2},
+        {id:"SRV-NTS-1167",uStart:27,heightU:4},{id:"SRV-NTS-1168",uStart:31,heightU:4},{id:"SRV-NTS-1169",uStart:35,heightU:2},
+        {id:"SRV-NTS-1170",uStart:37,heightU:2},{id:"SRV-NTS-1171",uStart:39,heightU:4},{id:"SRV-NTS-1172",uStart:43,heightU:4}
+      ],
+      blocked:[{u:1,label:"Câble Backbone"},{u:2,label:"Câble Backbone"},{u:3,label:"Câble Backbone"},{u:4,label:"Câble Backbone"},{u:5,label:"Câble Backbone"},{u:6,label:"Câble Backbone"}],
+      reserved:[{u:89,label:"PROJ-SAINTE-LUCE"},{u:90,label:"PROJ-SAINTE-LUCE"},{u:91,label:"PROJ-SAINTE-LUCE"},{u:92,label:"PROJ-SAINTE-LUCE"}]},
+    {id:"R-NTS-010",name:"R-NTS-010",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-NTS-1181",uStart:1,heightU:2},{id:"SRV-NTS-1182",uStart:3,heightU:4},{id:"SRV-NTS-1183",uStart:7,heightU:2},
+        {id:"SRV-NTS-1184",uStart:9,heightU:2},{id:"SRV-NTS-1185",uStart:11,heightU:4},{id:"SRV-NTS-1186",uStart:15,heightU:2},
+        {id:"SRV-NTS-1187",uStart:17,heightU:2},{id:"SRV-NTS-1188",uStart:19,heightU:4},{id:"SRV-NTS-1189",uStart:23,heightU:2}
+      ],
+      blocked:[{u:26,label:"Alim HS"},{u:27,label:"Alim HS"},{u:28,label:"Alim HS"}],
+      reserved:[{u:43,label:"PROJ-VERTOU"},{u:44,label:"PROJ-VERTOU"}]},
+    {id:"R-NTS-011",name:"R-NTS-011",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-NTS-1201",uStart:1,heightU:2},{id:"SRV-NTS-1202",uStart:3,heightU:2},{id:"SRV-NTS-1203",uStart:5,heightU:2},
+        {id:"SRV-NTS-1204",uStart:7,heightU:2},{id:"SRV-NTS-1205",uStart:9,heightU:4},{id:"SRV-NTS-1206",uStart:13,heightU:4},
+        {id:"SRV-NTS-1207",uStart:17,heightU:2},{id:"SRV-NTS-1208",uStart:19,heightU:2},{id:"SRV-NTS-1209",uStart:21,heightU:4},
+        {id:"SRV-NTS-1210",uStart:25,heightU:4},{id:"SRV-NTS-1211",uStart:29,heightU:2},{id:"SRV-NTS-1212",uStart:31,heightU:2},
+        {id:"SRV-NTS-1213",uStart:33,heightU:4},{id:"SRV-NTS-1214",uStart:37,heightU:4},{id:"SRV-NTS-1215",uStart:41,heightU:2}
+      ],
+      blocked:[{u:55,label:"Réserve infra"},{u:56,label:"Réserve infra"},{u:57,label:"Réserve infra"},{u:58,label:"Réserve infra"}],
+      reserved:[{u:91,label:"PROJ-ANGERS"},{u:92,label:"PROJ-ANGERS"},{u:93,label:"PROJ-ANGERS"},{u:94,label:"PROJ-ANGERS"}]},
+    {id:"R-NTS-012",name:"R-NTS-012",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-NTS-1221",uStart:1,heightU:1},{id:"SRV-NTS-1222",uStart:3,heightU:2},{id:"SRV-NTS-1223",uStart:5,heightU:4},
+        {id:"SRV-NTS-1224",uStart:9,heightU:2},{id:"SRV-NTS-1225",uStart:11,heightU:2},{id:"SRV-NTS-1226",uStart:13,heightU:2},
+        {id:"SRV-NTS-1227",uStart:15,heightU:4},{id:"SRV-NTS-1228",uStart:19,heightU:2},{id:"SRV-NTS-1229",uStart:21,heightU:2}
+      ],
+      blocked:[{u:24,label:"Fuite IDF"},{u:25,label:"Fuite IDF"},{u:26,label:"Fuite IDF"},{u:27,label:"Fuite IDF"}],
+      reserved:[{u:43,label:"PROJ-LAVAL"},{u:44,label:"PROJ-LAVAL"}]},
+    {id:"R-NTS-013",name:"R-NTS-013",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-NTS-1241",uStart:5,heightU:4},{id:"SRV-NTS-1242",uStart:9,heightU:2},{id:"SRV-NTS-1243",uStart:11,heightU:2},
+        {id:"SRV-NTS-1244",uStart:13,heightU:4},{id:"SRV-NTS-1245",uStart:17,heightU:4},{id:"SRV-NTS-1246",uStart:21,heightU:2},
+        {id:"SRV-NTS-1247",uStart:23,heightU:2},{id:"SRV-NTS-1248",uStart:25,heightU:4},{id:"SRV-NTS-1249",uStart:29,heightU:4},
+        {id:"SRV-NTS-1250",uStart:33,heightU:2},{id:"SRV-NTS-1251",uStart:35,heightU:2}
+      ],
+      blocked:[{u:1,label:"Réservé NTP"},{u:2,label:"Réservé NTP"},{u:3,label:"Réservé NTP"}],
+      reserved:[{u:87,label:"PROJ-SAINT-NAZAIRE"},{u:88,label:"PROJ-SAINT-NAZAIRE"},{u:89,label:"PROJ-SAINT-NAZAIRE"},{u:90,label:"PROJ-SAINT-NAZAIRE"}]},
+    {id:"R-NTS-014",name:"R-NTS-014",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-NTS-1261",uStart:3,heightU:2},{id:"SRV-NTS-1262",uStart:5,heightU:4},{id:"SRV-NTS-1263",uStart:9,heightU:2},
+        {id:"SRV-NTS-1264",uStart:11,heightU:2},{id:"SRV-NTS-1265",uStart:13,heightU:4},{id:"SRV-NTS-1266",uStart:17,heightU:2},
+        {id:"SRV-NTS-1267",uStart:19,heightU:2},{id:"SRV-NTS-1268",uStart:21,heightU:4}
+      ],
+      blocked:[{u:26,label:"Court-circuit"},{u:27,label:"Court-circuit"},{u:28,label:"Court-circuit"}],
+      reserved:[{u:41,label:"PROJ-PORNICHET"},{u:42,label:"PROJ-PORNICHET"}]},
+    {id:"R-NTS-015",name:"R-NTS-015",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-NTS-1281",uStart:1,heightU:2},{id:"SRV-NTS-1282",uStart:3,heightU:2},{id:"SRV-NTS-1283",uStart:5,heightU:4},
+        {id:"SRV-NTS-1284",uStart:9,heightU:2},{id:"SRV-NTS-1285",uStart:11,heightU:2},{id:"SRV-NTS-1286",uStart:13,heightU:4},
+        {id:"SRV-NTS-1287",uStart:17,heightU:4},{id:"SRV-NTS-1288",uStart:21,heightU:2},{id:"SRV-NTS-1289",uStart:23,heightU:2},
+        {id:"SRV-NTS-1290",uStart:25,heightU:4},{id:"SRV-NTS-1291",uStart:29,heightU:4},{id:"SRV-NTS-1292",uStart:33,heightU:2}
+      ],
+      blocked:[{u:50,label:"Fibre MPO"},{u:51,label:"Fibre MPO"},{u:52,label:"Fibre MPO"},{u:53,label:"Fibre MPO"}],
+      reserved:[{u:91,label:"PROJ-PORNIC"},{u:92,label:"PROJ-PORNIC"},{u:93,label:"PROJ-PORNIC"},{u:94,label:"PROJ-PORNIC"}]}
+  ]},
+  // ═══ DC STRASBOURG ═══
+  {id:"dc-stras-1",name:"DC Strasbourg Est",location:"Strasbourg, FR",pue:1.18,cooling:"Eau froide + free-cooling",racks:[
+    {id:"R-STR-001",name:"R-STR-001",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-STR-2001",uStart:1,heightU:2},{id:"SRV-STR-2002",uStart:3,heightU:4},{id:"SRV-STR-2003",uStart:7,heightU:4},
+        {id:"SRV-STR-2004",uStart:11,heightU:2},{id:"SRV-STR-2005",uStart:13,heightU:2},{id:"SRV-STR-2006",uStart:15,heightU:4},
+        {id:"SRV-STR-2007",uStart:19,heightU:4},{id:"SRV-STR-2008",uStart:23,heightU:2},{id:"SRV-STR-2009",uStart:25,heightU:2},
+        {id:"SRV-STR-2010",uStart:27,heightU:4},{id:"SRV-STR-2011",uStart:31,heightU:4},{id:"SRV-STR-2012",uStart:35,heightU:2}
+      ],
+      blocked:[{u:44,label:"Câblage EU"},{u:45,label:"Câblage EU"},{u:46,label:"Câblage EU"},{u:47,label:"Câblage EU"}],
+      reserved:[{u:91,label:"PROJ-ALSACE"},{u:92,label:"PROJ-ALSACE"},{u:93,label:"PROJ-ALSACE"},{u:94,label:"PROJ-ALSACE"}]},
+    {id:"R-STR-002",name:"R-STR-002",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-STR-2021",uStart:5,heightU:4},{id:"SRV-STR-2022",uStart:9,heightU:4},{id:"SRV-STR-2023",uStart:13,heightU:4},
+        {id:"SRV-STR-2024",uStart:17,heightU:4},{id:"SRV-STR-2025",uStart:21,heightU:4},{id:"SRV-STR-2026",uStart:25,heightU:4},
+        {id:"SRV-STR-2027",uStart:29,heightU:4},{id:"SRV-STR-2028",uStart:33,heightU:4},{id:"SRV-STR-2029",uStart:37,heightU:4},
+        {id:"SRV-STR-2030",uStart:41,heightU:4},{id:"SRV-STR-2031",uStart:45,heightU:4},{id:"SRV-STR-2032",uStart:49,heightU:4}
+      ],
+      blocked:[{u:1,label:"PDU+UPS"},{u:2,label:"PDU+UPS"},{u:3,label:"PDU+UPS"},{u:4,label:"PDU+UPS"}],
+      reserved:[{u:89,label:"PROJ-RHIN"},{u:90,label:"PROJ-RHIN"},{u:91,label:"PROJ-RHIN"},{u:92,label:"PROJ-RHIN"}]},
+    {id:"R-STR-003",name:"R-STR-003",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-STR-2041",uStart:1,heightU:2},{id:"SRV-STR-2042",uStart:3,heightU:2},{id:"SRV-STR-2043",uStart:5,heightU:2},
+        {id:"SRV-STR-2044",uStart:7,heightU:4},{id:"SRV-STR-2045",uStart:11,heightU:2},{id:"SRV-STR-2046",uStart:13,heightU:2},
+        {id:"SRV-STR-2047",uStart:15,heightU:4},{id:"SRV-STR-2048",uStart:19,heightU:2},{id:"SRV-STR-2049",uStart:21,heightU:2},
+        {id:"SRV-STR-2050",uStart:23,heightU:4},{id:"SRV-STR-2051",uStart:27,heightU:2},{id:"SRV-STR-2052",uStart:29,heightU:2}
+      ],
+      blocked:[{u:32,label:"Secteur HS"},{u:33,label:"Secteur HS"},{u:34,label:"Secteur HS"}],
+      reserved:[{u:45,label:"PROJ-KEHL"},{u:46,label:"PROJ-KEHL"},{u:47,label:"PROJ-KEHL"},{u:48,label:"PROJ-KEHL"}]},
+    {id:"R-STR-004",name:"R-STR-004",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-STR-2061",uStart:3,heightU:4},{id:"SRV-STR-2062",uStart:7,heightU:4},{id:"SRV-STR-2063",uStart:11,heightU:2},
+        {id:"SRV-STR-2064",uStart:13,heightU:2},{id:"SRV-STR-2065",uStart:15,heightU:4},{id:"SRV-STR-2066",uStart:19,heightU:2},
+        {id:"SRV-STR-2067",uStart:21,heightU:2},{id:"SRV-STR-2068",uStart:23,heightU:4},{id:"SRV-STR-2069",uStart:27,heightU:2},
+        {id:"SRV-STR-2070",uStart:29,heightU:2},{id:"SRV-STR-2071",uStart:31,heightU:4}
+      ],
+      blocked:[{u:36,label:"Câble défectueux"},{u:37,label:"Câble défectueux"}],
+      reserved:[{u:43,label:"PROJ-OBERNAI"},{u:44,label:"PROJ-OBERNAI"}]},
+    {id:"R-STR-005",name:"R-STR-005",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-STR-2081",uStart:1,heightU:4},{id:"SRV-STR-2082",uStart:5,heightU:4},{id:"SRV-STR-2083",uStart:9,heightU:2},
+        {id:"SRV-STR-2084",uStart:11,heightU:2},{id:"SRV-STR-2085",uStart:13,heightU:4},{id:"SRV-STR-2086",uStart:17,heightU:4},
+        {id:"SRV-STR-2087",uStart:21,heightU:4},{id:"SRV-STR-2088",uStart:25,heightU:4},{id:"SRV-STR-2089",uStart:29,heightU:2},
+        {id:"SRV-STR-2090",uStart:31,heightU:2},{id:"SRV-STR-2091",uStart:33,heightU:4},{id:"SRV-STR-2092",uStart:37,heightU:2},
+        {id:"SRV-STR-2093",uStart:39,heightU:2}
+      ],
+      blocked:[{u:52,label:"PDU surchargé"},{u:53,label:"PDU surchargé"}],
+      reserved:[{u:87,label:"PROJ-SAVERNE"},{u:88,label:"PROJ-SAVERNE"},{u:89,label:"PROJ-SAVERNE"},{u:90,label:"PROJ-SAVERNE"}]},
+    {id:"R-STR-006",name:"R-STR-006",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-STR-2101",uStart:1,heightU:1},{id:"SRV-STR-2102",uStart:3,heightU:2},{id:"SRV-STR-2103",uStart:5,heightU:4},
+        {id:"SRV-STR-2104",uStart:9,heightU:2},{id:"SRV-STR-2105",uStart:11,heightU:2},{id:"SRV-STR-2106",uStart:13,heightU:4},
+        {id:"SRV-STR-2107",uStart:17,heightU:2},{id:"SRV-STR-2108",uStart:19,heightU:2},{id:"SRV-STR-2109",uStart:21,heightU:2},
+        {id:"SRV-STR-2110",uStart:23,heightU:4}
+      ],
+      blocked:[{u:28,label:"Ventilateur HS"},{u:29,label:"Ventilateur HS"},{u:30,label:"Ventilateur HS"}],
+      reserved:[{u:43,label:"PROJ-COLMAR"},{u:44,label:"PROJ-COLMAR"}]},
+    {id:"R-STR-007",name:"R-STR-007",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-STR-2121",uStart:3,heightU:4},{id:"SRV-STR-2122",uStart:7,heightU:4},{id:"SRV-STR-2123",uStart:11,heightU:4},
+        {id:"SRV-STR-2124",uStart:15,heightU:4},{id:"SRV-STR-2125",uStart:19,heightU:4},{id:"SRV-STR-2126",uStart:23,heightU:4},
+        {id:"SRV-STR-2127",uStart:27,heightU:4},{id:"SRV-STR-2128",uStart:31,heightU:4},{id:"SRV-STR-2129",uStart:35,heightU:4},
+        {id:"SRV-STR-2130",uStart:39,heightU:4},{id:"SRV-STR-2131",uStart:43,heightU:4}
+      ],
+      blocked:[{u:1,label:"Câblage HPC"},{u:2,label:"Câblage HPC"}],
+      reserved:[{u:91,label:"PROJ-HPC-EU"},{u:92,label:"PROJ-HPC-EU"},{u:93,label:"PROJ-HPC-EU"},{u:94,label:"PROJ-HPC-EU"}]},
+    {id:"R-STR-008",name:"R-STR-008",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-STR-2141",uStart:1,heightU:2},{id:"SRV-STR-2142",uStart:3,heightU:2},{id:"SRV-STR-2143",uStart:5,heightU:4},
+        {id:"SRV-STR-2144",uStart:9,heightU:2},{id:"SRV-STR-2145",uStart:11,heightU:2},{id:"SRV-STR-2146",uStart:13,heightU:4},
+        {id:"SRV-STR-2147",uStart:17,heightU:2},{id:"SRV-STR-2148",uStart:19,heightU:2},{id:"SRV-STR-2149",uStart:21,heightU:4},
+        {id:"SRV-STR-2150",uStart:25,heightU:2},{id:"SRV-STR-2151",uStart:27,heightU:2}
+      ],
+      blocked:[{u:30,label:"Rail cassé"},{u:31,label:"Rail cassé"},{u:32,label:"Rail cassé"}],
+      reserved:[{u:43,label:"PROJ-MULHOUSE"},{u:44,label:"PROJ-MULHOUSE"}]},
+    {id:"R-STR-009",name:"R-STR-009",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-STR-2161",uStart:1,heightU:4},{id:"SRV-STR-2162",uStart:5,heightU:2},{id:"SRV-STR-2163",uStart:7,heightU:2},
+        {id:"SRV-STR-2164",uStart:9,heightU:4},{id:"SRV-STR-2165",uStart:13,heightU:4},{id:"SRV-STR-2166",uStart:17,heightU:2},
+        {id:"SRV-STR-2167",uStart:19,heightU:2},{id:"SRV-STR-2168",uStart:21,heightU:4},{id:"SRV-STR-2169",uStart:25,heightU:4},
+        {id:"SRV-STR-2170",uStart:29,heightU:2},{id:"SRV-STR-2171",uStart:31,heightU:2},{id:"SRV-STR-2172",uStart:33,heightU:4},
+        {id:"SRV-STR-2173",uStart:37,heightU:4}
+      ],
+      blocked:[{u:46,label:"Mauvais contact"},{u:47,label:"Mauvais contact"},{u:48,label:"Mauvais contact"}],
+      reserved:[{u:89,label:"PROJ-SÉLESTAT"},{u:90,label:"PROJ-SÉLESTAT"},{u:91,label:"PROJ-SÉLESTAT"},{u:92,label:"PROJ-SÉLESTAT"}]},
+    {id:"R-STR-010",name:"R-STR-010",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-STR-2181",uStart:3,heightU:2},{id:"SRV-STR-2182",uStart:5,heightU:2},{id:"SRV-STR-2183",uStart:7,heightU:4},
+        {id:"SRV-STR-2184",uStart:11,heightU:2},{id:"SRV-STR-2185",uStart:13,heightU:2},{id:"SRV-STR-2186",uStart:15,heightU:4},
+        {id:"SRV-STR-2187",uStart:19,heightU:2},{id:"SRV-STR-2188",uStart:21,heightU:2},{id:"SRV-STR-2189",uStart:23,heightU:4}
+      ],
+      blocked:[{u:1,label:"PDU câblé"},{u:2,label:"PDU câblé"}],
+      reserved:[{u:41,label:"PROJ-HAGUENAU"},{u:42,label:"PROJ-HAGUENAU"},{u:43,label:"PROJ-HAGUENAU"},{u:44,label:"PROJ-HAGUENAU"}]},
+    {id:"R-STR-011",name:"R-STR-011",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-STR-2201",uStart:5,heightU:2},{id:"SRV-STR-2202",uStart:7,heightU:2},{id:"SRV-STR-2203",uStart:9,heightU:4},
+        {id:"SRV-STR-2204",uStart:13,heightU:4},{id:"SRV-STR-2205",uStart:17,heightU:2},{id:"SRV-STR-2206",uStart:19,heightU:2},
+        {id:"SRV-STR-2207",uStart:21,heightU:4},{id:"SRV-STR-2208",uStart:25,heightU:2},{id:"SRV-STR-2209",uStart:27,heightU:2},
+        {id:"SRV-STR-2210",uStart:29,heightU:4},{id:"SRV-STR-2211",uStart:33,heightU:4},{id:"SRV-STR-2212",uStart:37,heightU:2},
+        {id:"SRV-STR-2213",uStart:39,heightU:2},{id:"SRV-STR-2214",uStart:41,heightU:4}
+      ],
+      blocked:[{u:1,label:"Câble Backbone"},{u:2,label:"Câble Backbone"},{u:3,label:"Câble Backbone"},{u:4,label:"Câble Backbone"}],
+      reserved:[{u:87,label:"PROJ-BRUMATH"},{u:88,label:"PROJ-BRUMATH"},{u:89,label:"PROJ-BRUMATH"},{u:90,label:"PROJ-BRUMATH"}]},
+    {id:"R-STR-012",name:"R-STR-012",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-STR-2221",uStart:1,heightU:1},{id:"SRV-STR-2222",uStart:3,heightU:4},{id:"SRV-STR-2223",uStart:7,heightU:2},
+        {id:"SRV-STR-2224",uStart:9,heightU:2},{id:"SRV-STR-2225",uStart:11,heightU:4},{id:"SRV-STR-2226",uStart:15,heightU:2},
+        {id:"SRV-STR-2227",uStart:17,heightU:2},{id:"SRV-STR-2228",uStart:19,heightU:4},{id:"SRV-STR-2229",uStart:23,heightU:2},
+        {id:"SRV-STR-2230",uStart:25,heightU:2},{id:"SRV-STR-2231",uStart:27,heightU:4}
+      ],
+      blocked:[{u:32,label:"Fuite eau"},{u:33,label:"Fuite eau"},{u:34,label:"Fuite eau"},{u:35,label:"Fuite eau"}],
+      reserved:[{u:45,label:"PROJ-ILLKIRCH"},{u:46,label:"PROJ-ILLKIRCH"}]},
+    {id:"R-STR-013",name:"R-STR-013",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-STR-2241",uStart:1,heightU:2},{id:"SRV-STR-2242",uStart:3,heightU:2},{id:"SRV-STR-2243",uStart:5,heightU:4},
+        {id:"SRV-STR-2244",uStart:9,heightU:4},{id:"SRV-STR-2245",uStart:13,heightU:2},{id:"SRV-STR-2246",uStart:15,heightU:2},
+        {id:"SRV-STR-2247",uStart:17,heightU:4},{id:"SRV-STR-2248",uStart:21,heightU:4},{id:"SRV-STR-2249",uStart:25,heightU:2},
+        {id:"SRV-STR-2250",uStart:27,heightU:2},{id:"SRV-STR-2251",uStart:29,heightU:4},{id:"SRV-STR-2252",uStart:33,heightU:4},
+        {id:"SRV-STR-2253",uStart:37,heightU:2},{id:"SRV-STR-2254",uStart:39,heightU:2}
+      ],
+      blocked:[{u:52,label:"Test sécurité"},{u:53,label:"Test sécurité"},{u:54,label:"Test sécurité"}],
+      reserved:[{u:91,label:"PROJ-LINGOLSHEIM"},{u:92,label:"PROJ-LINGOLSHEIM"},{u:93,label:"PROJ-LINGOLSHEIM"},{u:94,label:"PROJ-LINGOLSHEIM"}]},
+    {id:"R-STR-014",name:"R-STR-014",rackType:"TYPE_A_48",
+      servers:[
+        {id:"SRV-STR-2261",uStart:3,heightU:2},{id:"SRV-STR-2262",uStart:5,heightU:4},{id:"SRV-STR-2263",uStart:9,heightU:2},
+        {id:"SRV-STR-2264",uStart:11,heightU:2},{id:"SRV-STR-2265",uStart:13,heightU:4},{id:"SRV-STR-2266",uStart:17,heightU:2},
+        {id:"SRV-STR-2267",uStart:19,heightU:2},{id:"SRV-STR-2268",uStart:21,heightU:2},{id:"SRV-STR-2269",uStart:23,heightU:4}
+      ],
+      blocked:[{u:28,label:"Bruit ventilo"},{u:29,label:"Bruit ventilo"},{u:30,label:"Bruit ventilo"}],
+      reserved:[{u:41,label:"PROJ-CRONENBOURG"},{u:42,label:"PROJ-CRONENBOURG"}]},
+    {id:"R-STR-015",name:"R-STR-015",rackType:"TYPE_B_96",
+      servers:[
+        {id:"SRV-STR-2281",uStart:3,heightU:4},{id:"SRV-STR-2282",uStart:7,heightU:4},{id:"SRV-STR-2283",uStart:11,heightU:2},
+        {id:"SRV-STR-2284",uStart:13,heightU:2},{id:"SRV-STR-2285",uStart:15,heightU:4},{id:"SRV-STR-2286",uStart:19,heightU:4},
+        {id:"SRV-STR-2287",uStart:23,heightU:2},{id:"SRV-STR-2288",uStart:25,heightU:2},{id:"SRV-STR-2289",uStart:27,heightU:4},
+        {id:"SRV-STR-2290",uStart:31,heightU:2},{id:"SRV-STR-2291",uStart:33,heightU:2},{id:"SRV-STR-2292",uStart:35,heightU:4},
+        {id:"SRV-STR-2293",uStart:39,heightU:2},{id:"SRV-STR-2294",uStart:41,heightU:2}
+      ],
+      blocked:[{u:1,label:"Alimentation"},{u:2,label:"Alimentation"},{u:3,label:"Alimentation"}],
+      reserved:[{u:89,label:"PROJ-KOENIGSHOFFEN"},{u:90,label:"PROJ-KOENIGSHOFFEN"},{u:91,label:"PROJ-KOENIGSHOFFEN"},{u:92,label:"PROJ-KOENIGSHOFFEN"}]}
+  ]}
+];
+
+var testDatacentres = sampleDatacentres;
+
+// ══ ÉTAT ══
+var datacentres = sampleDatacentres;
+var state = { explDcId:"", explRackId:"", explHlRackId:"", explHlUs:[] };
+state.explDcId = datacentres[0]?datacentres[0].id:"";
+
+// ══ HELPERS ══
+function getDC(id){for(var i=0;i<datacentres.length;i++)if(datacentres[i].id===id)return datacentres[i];return null;}
+function getRack(dc,id){if(!dc)return null;for(var i=0;i<dc.racks.length;i++)if(dc.racks[i].id===id)return dc.racks[i];return null;}
+function expandUnits(srv){var r=[];for(var i=0;i<srv.heightU;i++)r.push(srv.uStart+i);return r;}
+function normEntries(arr){var r=[];for(var i=0;i<arr.length;i++){if(typeof arr[i]==="object"&&arr[i]!==null)r.push({u:arr[i].u,label:arr[i].label||""});else r.push({u:arr[i],label:""});}return r;}
+function buildURows(rack){
+  var rt=rackTypePortMapping[rack.rackType],rows=[];
+  for(var u=1;u<=rt.capacityU;u++)rows.push({u:u,status:"free",serverId:"",label:"",port:rt.mapPortByU(u),heightU:1});
+  var blk=normEntries(rack.blocked),res=normEntries(rack.reserved);
+  for(var i=0;i<blk.length;i++){var e=blk[i];if(rows[e.u-1]){rows[e.u-1].status="blocked";rows[e.u-1].label=e.label;rows[e.u-1].serverId="-";}}
+  for(var i=0;i<res.length;i++){var e=res[i];if(rows[e.u-1]){rows[e.u-1].status="reserved";rows[e.u-1].label=e.label;rows[e.u-1].serverId="-";rows[e.u-1].linkedServers=e.servers&&e.servers.length?e.servers:[];}}
+  for(var i=0;i<rack.servers.length;i++){var srv=rack.servers[i],units=expandUnits(srv);for(var j=0;j<units.length;j++){var u=units[j];if(rows[u-1]){rows[u-1].status="occupied";rows[u-1].serverId=srv.id;rows[u-1].label=srv.id;rows[u-1].heightU=srv.heightU;}}}
+  return rows;
+}
+function getRackStats(rack){var rows=buildURows(rack),s={occupied:0,free:0,blocked:0,reserved:0};for(var i=0;i<rows.length;i++)s[rows[i].status]++;return s;}
+function translateStatus(s){return{occupied:"Occupé",blocked:"Bloqué",reserved:"Réservé",free:"Libre"}[s]||s;}
+function buildColumnSegments(rows,colUStart,nbRows){
+  var segs=[],r=0;
+  while(r<nbRows){
+    var uNum=colUStart+r;
+    if(uNum>rows.length){segs.push({uStart:uNum,span:1,rd:null});r++;continue;}
+    var rd=rows[uNum-1],h=rd.heightU;
+    if(rd.status==="occupied"&&(h===2||h===4)&&(uNum%2===1)&&r+h<=nbRows){
+      var ok=true;for(var k=1;k<h;k++){var uCk=colUStart+r+k;if(uCk>rows.length||rows[uCk-1].serverId!==rd.serverId){ok=false;break;}}
+      if(ok){segs.push({uStart:uNum,span:h,rd:rd});r+=h;continue;}
+    }
+    segs.push({uStart:uNum,span:1,rd:rd});r++;
+  }
+  return segs;
+}
+var tooltip=document.getElementById("rackTooltip");
+function posTooltip(e){var x=e.clientX+14,y=e.clientY-10;if(x+260>window.innerWidth)x=e.clientX-264;tooltip.style.left=x+"px";tooltip.style.top=y+"px";}
+
+// Rendu baie générique
+function renderRack(container,rack,highlightUs,suggestedUs,onReserve){
+  container.innerHTML="";if(!rack)return;
+  var rt=rackTypePortMapping[rack.rackType],rows=buildURows(rack);
+  var ROWS_PER_COL=16,totalU=rt.capacityU,COLS=totalU/ROWS_PER_COL;
+  var chassis=document.createElement("div");chassis.className="rack-chassis";
+  var inner=document.createElement("div");inner.className="rack-chassis-inner";
+  inner.style.gridTemplateColumns="repeat("+COLS+",1fr)";
+  inner.style.gridTemplateRows="repeat("+ROWS_PER_COL+",1fr)";
+  function isHL(u){if(!highlightUs)return false;for(var i=0;i<highlightUs.length;i++)if(highlightUs[i]===u)return true;return false;}
+  function isSG(u){if(!suggestedUs)return false;for(var i=0;i<suggestedUs.length;i++)if(suggestedUs[i]===u)return true;return false;}
+  for(var ci=0;ci<COLS;ci++){
+    var colUStart=ci*ROWS_PER_COL+1,segs=buildColumnSegments(rows,colUStart,ROWS_PER_COL).slice().reverse(),cssRow=1;
+    for(var si=0;si<segs.length;si++){
+      var seg=segs[si],span=seg.span,uNum=seg.uStart,rd=seg.rd;
+      var cell=document.createElement("div");
+      if(rd===null){cell.className="u-cell status-free";cell.style.visibility="hidden";cell.style.gridColumn=(ci+1)+"";cell.style.gridRow=cssRow+" / span "+span;inner.appendChild(cell);cssRow+=span;continue;}
+      var hl=false;for(var hk=0;hk<span;hk++)if(isHL(uNum+hk))hl=true;
+      var sg=false;for(var sk=0;sk<span;sk++)if(isSG(uNum+sk))sg=true;
+      var st=sg?"suggested":rd.status;
+      cell.className="u-cell status-"+st+(span>1?" merged":"")+(hl?" highlight":"");
+      cell.style.gridColumn=(ci+1)+"";cell.style.gridRow=cssRow+" / span "+span;
+      var numTxt=String(uNum).padStart(2,"0");if(span>1)numTxt+="\u2011"+String(uNum+span-1).padStart(2,"0");
+      var labelTxt="";
+      if(rd.status==="occupied")labelTxt=rd.serverId;
+      else if(rd.status==="blocked")labelTxt=rd.label||"Bloqué";
+      else if(rd.status==="reserved")labelTxt=rd.label||"Réservé";
+      var portTxt="";if(rd.status==="occupied"){var uInCol=uNum-colUStart+1;portTxt=(ci+1)+"/"+uInCol;}
+      var rightTxt=(rd.status==="free")?"<span class='u-free-btn'>+Rés</span>":"<span class='u-port'>"+portTxt+"</span>";
+      cell.innerHTML="<span class='u-num'>"+numTxt+"</span><span class='u-label'>"+labelTxt+"</span>"+rightTxt;
+      (function(u,span,rd,portTxt,cell){
+        if(rd.status==="free"&&onReserve){
+          cell.addEventListener("click",function(e){
+            e.stopPropagation();
+            onReserve(u);
+          });
+        }
+        cell.addEventListener("mouseenter",function(e){
+          var uR=span>1?"U"+String(u).padStart(2,"0")+"\u2011"+String(u+span-1).padStart(2,"0"):"U"+String(u).padStart(2,"0");
+          tooltip.innerHTML="<strong>"+uR+"</strong> \u2014 "+translateStatus(rd.status)+"<br>"
+            +(rd.status==="occupied"?"Serveur\u00a0: <b>"+rd.serverId+"</b><br>":"")
+            +(rd.label&&rd.status!=="occupied"?"Projet\u00a0: <b>"+rd.label+"</b><br>":"")
+            +(rd.linkedServers&&rd.linkedServers.length?"Serveur(s) lié(s)\u00a0: <b>"+rd.linkedServers.join(", ")+"</b><br>":"")
+            +(portTxt?"Port rack\u00a0: "+portTxt+"<br>":"")
+            +"Port c\u00e2ble\u00a0: "+rd.port;
+          tooltip.className="rack-tooltip visible";posTooltip(e);
+        });
+        cell.addEventListener("mousemove",posTooltip);
+        cell.addEventListener("mouseleave",function(){tooltip.className="rack-tooltip";});
+      })(uNum,span,rd,portTxt,cell);
+      inner.appendChild(cell);cssRow+=span;
+    }
+  }
+  chassis.appendChild(inner);container.appendChild(chassis);
+}
+
+// ══ RÉSERVATION ══
+var reserveState={rack:null,dc:null,onConfirm:null,linkedServers:[]};
+var reserveModal=document.getElementById("reserveModal");
+var reserveLabel=document.getElementById("reserveLabel");
+var reserveModalContext=document.getElementById("reserveModalContext");
+var reserveUGrid=document.getElementById("reserveUGrid");
+var reserveUCount=document.getElementById("reserveUCount");
+var reserveUHint=document.getElementById("reserveUHint");
+var srvTagsList=document.getElementById("srvTagsList");
+var srvTagsInput=document.getElementById("srvTagsInput");
+var srvAc=document.getElementById("srvAc");
+var reserveOkBtn=document.getElementById("reserveOk");
+
+// ─ Helpers U grid ─
+function getCheckedUs(){
+  var cbs=reserveUGrid.querySelectorAll("input[type=checkbox]"),us=[];
+  for(var i=0;i<cbs.length;i++)if(cbs[i].checked)us.push(parseInt(cbs[i].value));
+  return us;
+}
+function updateReserveUMeta(){
+  var us=getCheckedUs();
+  reserveUCount.textContent=us.length>0?"("+us.length+" sélectionné"+(us.length>1?"s":"")+")":"";
+  var sorted=us.slice().sort(function(a,b){return a-b;});
+  var allContig=true;for(var j=1;j<sorted.length;j++)if(sorted[j]-sorted[j-1]!==1)allContig=false;
+  if(us.length>1&&!allContig)reserveUHint.textContent="⚠ U non contigus";
+  else reserveUHint.textContent="";
+  reserveOkBtn.disabled=(us.length===0);
+}
+
+function buildReserveUGrid(rack,preselUs){
+  reserveUGrid.innerHTML="";
+  var rt=rackTypePortMapping[rack.rackType],rows=buildURows(rack);
+  var freeUs=[];
+  for(var u=1;u<=rt.capacityU;u++)if(rows[u-1]&&rows[u-1].status==="free")freeUs.push(u);
+  if(freeUs.length===0){reserveUGrid.innerHTML="<span style='color:var(--muted);font-size:.75rem;padding:.3rem'>Aucun U libre dans cette baie.</span>";return;}
+  for(var i=0;i<freeUs.length;i++){(function(u){
+    var checked=preselUs&&preselUs.indexOf(u)!==-1;
+    var item=document.createElement("label");item.className="u-checkbox-item"+(checked?" checked":"");
+    item.innerHTML="<input type='checkbox' value='"+u+"'"+(checked?" checked":"")+"><span class='u-ck-num'>U"+String(u).padStart(2,"0")+"</span>";
+    item.querySelector("input").addEventListener("change",function(){
+      item.classList.toggle("checked",this.checked);
+      updateReserveUMeta();
+    });
+    reserveUGrid.appendChild(item);
+  })(freeUs[i]);}
+  updateReserveUMeta();
+}
+
+document.getElementById("reserveSelAll").addEventListener("click",function(){
+  var cbs=reserveUGrid.querySelectorAll("input[type=checkbox]");
+  for(var i=0;i<cbs.length;i++){cbs[i].checked=true;cbs[i].closest(".u-checkbox-item").classList.add("checked");}
+  updateReserveUMeta();
+});
+document.getElementById("reserveSelNone").addEventListener("click",function(){
+  var cbs=reserveUGrid.querySelectorAll("input[type=checkbox]");
+  for(var i=0;i<cbs.length;i++){cbs[i].checked=false;cbs[i].closest(".u-checkbox-item").classList.remove("checked");}
+  updateReserveUMeta();
+});
+
+// ─ Lier des serveurs (tags) ─
+function renderSrvTags(){
+  srvTagsList.innerHTML="";
+  for(var i=0;i<reserveState.linkedServers.length;i++){(function(id){
+    var tag=document.createElement("span");tag.className="srv-tag";
+    tag.innerHTML=id+"<span class='rm' title='Retirer'>✕</span>";
+    tag.querySelector(".rm").addEventListener("click",function(){
+      reserveState.linkedServers=reserveState.linkedServers.filter(function(x){return x!==id;});
+      renderSrvTags();
+    });
+    srvTagsList.appendChild(tag);
+  })(reserveState.linkedServers[i]);}
+}
+function addSrvTag(id){
+  var clean=id.trim().toUpperCase();if(!clean)return;
+  if(reserveState.linkedServers.indexOf(clean)===-1)reserveState.linkedServers.push(clean);
+  renderSrvTags();
+  srvTagsInput.value="";
+  srvAc.classList.remove("open");srvAc.innerHTML="";
+}
+function getAllServerIds(){
+  var list=[];
+  for(var d=0;d<datacentres.length;d++)for(var r=0;r<datacentres[d].racks.length;r++){
+    var rack=datacentres[d].racks[r];
+    for(var s=0;s<rack.servers.length;s++)list.push({id:rack.servers[s].id,rack:rack.name,dc:datacentres[d].name});
+  }
+  return list;
+}
+function renderSrvAc(q){
+  srvAc.innerHTML="";if(!q||q.length<2){srvAc.classList.remove("open");return;}
+  var all=getAllServerIds(),matches=[],qu=q.toUpperCase();
+  for(var i=0;i<all.length;i++)if(all[i].id.toUpperCase().indexOf(qu)!==-1)matches.push(all[i]);
+  matches=matches.slice(0,8);
+  if(matches.length===0){srvAc.classList.remove("open");return;}
+  for(var j=0;j<matches.length;j++){(function(m){
+    var item=document.createElement("div");item.className="srv-ac-item";
+    item.innerHTML="<span class='srv-ac-id'>"+m.id+"</span> <span class='srv-ac-rack'>"+m.dc+" / "+m.rack+"</span>";
+    item.addEventListener("mousedown",function(e){e.preventDefault();addSrvTag(m.id);});
+    srvAc.appendChild(item);
+  })(matches[j]);}
+  srvAc.classList.add("open");
+}
+srvTagsInput.addEventListener("input",function(){renderSrvAc(this.value.trim());});
+srvTagsInput.addEventListener("keydown",function(e){
+  if(e.key==="Enter"||e.key===","){
+    e.preventDefault();
+    // Peut contenir plusieurs IDs séparés par des virgules
+    var parts=this.value.split(",");
+    for(var i=0;i<parts.length;i++)addSrvTag(parts[i]);
+  } else if(e.key==="Backspace"&&this.value===""&&reserveState.linkedServers.length>0){
+    reserveState.linkedServers.pop();renderSrvTags();
+  }
+});
+srvTagsInput.addEventListener("blur",function(){
+  setTimeout(function(){srvAc.classList.remove("open");},150);
+});
+document.getElementById("srvTagsWrap").addEventListener("click",function(){srvTagsInput.focus();});
+
+// ─ Ouvrir / fermer ─
+function openReserveModal(rack,dc,firstU,onConfirm){
+  reserveState.rack=rack;reserveState.dc=dc;reserveState.onConfirm=onConfirm;reserveState.linkedServers=[];
+  reserveLabel.value="";
+  reserveModalContext.textContent=(dc?dc.name+" \u2022 ":"")+rack.name;
+  buildReserveUGrid(rack, firstU!=null?[firstU]:[]);
+  renderSrvTags();
+  srvTagsInput.value="";srvAc.classList.remove("open");
+  reserveModal.classList.add("open");
+  setTimeout(function(){reserveLabel.focus();},60);
+}
+function closeReserveModal(){
+  reserveModal.classList.remove("open");
+  reserveState={rack:null,dc:null,onConfirm:null,linkedServers:[]};
+}
+document.getElementById("reserveCancel").addEventListener("click",closeReserveModal);
+reserveModal.addEventListener("click",function(e){if(e.target===reserveModal)closeReserveModal();});
+document.getElementById("reserveOk").addEventListener("click",function(){
+  var us=getCheckedUs().sort(function(a,b){return a-b;});
+  if(!reserveState.rack||us.length===0)return;
+  var lbl=reserveLabel.value.trim()||"Réservé";
+  var srvs=reserveState.linkedServers.slice();
+  for(var i=0;i<us.length;i++)reserveState.rack.reserved.push({u:us[i],label:lbl,servers:srvs});
+  var cb=reserveState.onConfirm;closeReserveModal();
+  if(cb)cb();
+});
+
+// ─ Ouvrir la modale depuis un clic sur une cellule libre ─
+function toggleReserveU(rack,dc,u,onConfirm){
+  if(reserveModal.classList.contains("open")&&reserveState.rack===rack){
+    // Modale déjà ouverte sur la même baie : juste cocher/décocher le U
+    reserveState.onConfirm=onConfirm;
+    var cb=reserveUGrid.querySelector("input[value='"+u+"']");
+    if(cb){cb.checked=!cb.checked;cb.closest(".u-checkbox-item").classList.toggle("checked",cb.checked);updateReserveUMeta();}
+  } else {
+    openReserveModal(rack,dc,u,onConfirm);
+  }
+}
+
+// ══ TABS ══
+var tabs=document.querySelectorAll(".tab");
+var pages={locate:document.getElementById("page-locate"),explore:document.getElementById("page-explore"),place:document.getElementById("page-place")};
+function switchTab(name){
+  for(var i=0;i<tabs.length;i++)tabs[i].classList.toggle("active",tabs[i].dataset.tab===name);
+  for(var k in pages)pages[k].classList.toggle("active",k===name);
+  if(name==="explore")renderExplore();
+  if(name==="place")initPlaceDcOptions();
+}
+for(var _ti=0;_ti<tabs.length;_ti++){(function(t){t.addEventListener("click",function(){switchTab(t.dataset.tab);});})(tabs[_ti]);}
+
+// ══ PAGE 1 : LOCALISER ══
+var locateInput=document.getElementById("locateInput");
+var acDiv=document.getElementById("autocomplete");
+var locateClear=document.getElementById("locateClear");
+var locateResult=document.getElementById("locateResult");
+var serverCard=document.getElementById("serverCard");
+var lrwTitle=document.getElementById("lrwTitle");
+var lrwMeta=document.getElementById("lrwMeta");
+var lrwChassisWrap=document.getElementById("lrwChassisWrap");
+var acFocused=-1;
+
+function getAllServers(){
+  var list=[];
+  for(var d=0;d<datacentres.length;d++)for(var r=0;r<datacentres[d].racks.length;r++)for(var s=0;s<datacentres[d].racks[r].servers.length;s++)
+    list.push({srv:datacentres[d].racks[r].servers[s],rack:datacentres[d].racks[r],dc:datacentres[d]});
+  return list;
+}
+function renderAutocomplete(q){
+  acDiv.innerHTML="";acFocused=-1;
+  if(!q||q.length<2){acDiv.classList.remove("open");return;}
+  var all=getAllServers(),matches=[],qu=q.toUpperCase();
+  for(var i=0;i<all.length;i++)if(all[i].srv.id.toUpperCase().indexOf(qu)!==-1)matches.push(all[i]);
+  if(matches.length===0){acDiv.classList.remove("open");return;}
+  matches=matches.slice(0,8);
+  for(var j=0;j<matches.length;j++){
+    (function(m){
+      var item=document.createElement("div");item.className="ac-item";
+      var rt=rackTypePortMapping[m.rack.rackType];
+      var units=expandUnits(m.srv);
+      item.innerHTML="<span class='ac-id'>"+m.srv.id+"</span><span class='ac-loc'>"+m.dc.name+" / "+m.rack.name+" / U"+units[0]+"</span><span class='ac-badge'>"+m.srv.heightU+"U</span>";
+      item.addEventListener("click",function(){locateInput.value=m.srv.id;acDiv.classList.remove("open");showLocateResult(m);});
+      acDiv.appendChild(item);
+    })(matches[j]);
+  }
+  acDiv.classList.add("open");
+}
+locateInput.addEventListener("input",function(){renderAutocomplete(locateInput.value.trim());});
+locateInput.addEventListener("keydown",function(e){
+  var items=acDiv.querySelectorAll(".ac-item");
+  if(e.key==="ArrowDown"){acFocused=Math.min(acFocused+1,items.length-1);for(var i=0;i<items.length;i++)items[i].classList.toggle("focused",i===acFocused);e.preventDefault();}
+  else if(e.key==="ArrowUp"){acFocused=Math.max(acFocused-1,0);for(var i=0;i<items.length;i++)items[i].classList.toggle("focused",i===acFocused);e.preventDefault();}
+  else if(e.key==="Enter"){
+    if(acFocused>=0&&items[acFocused]){items[acFocused].click();}
+    else{var q=locateInput.value.trim().toUpperCase(),found=null,all=getAllServers();for(var p=0;p<2&&!found;p++)for(var i=0;i<all.length;i++){var m=all[i];if(p===0?m.srv.id.toUpperCase()===q:m.srv.id.toUpperCase().indexOf(q)!==-1){found=m;break;}}if(found){locateInput.value=found.srv.id;acDiv.classList.remove("open");showLocateResult(found);}}
+  }
+  else if(e.key==="Escape"){acDiv.classList.remove("open");}
+});
+locateClear.addEventListener("click",function(){locateInput.value="";acDiv.classList.remove("open");locateResult.classList.remove("visible");});
+document.addEventListener("click",function(e){if(!e.target.closest(".search-wrap"))acDiv.classList.remove("open");});
+
+function showLocateResult(m){
+  var srv=m.srv,rack=m.rack,dc=m.dc,rt=rackTypePortMapping[rack.rackType];
+  var units=expandUnits(srv),stats=getRackStats(rack);
+  var hist=serverHistory[srv.id]||[];
+  var histHtml="";
+  if(hist.length===0)histHtml="<div class='tl-item'><span class='tl-date'>—</span><span class='tl-txt' style='color:var(--muted)'>Aucun historique</span></div>";
+  else for(var h=0;h<hist.length;h++)histHtml+="<div class='tl-item'><div class='tl-dot'></div><span class='tl-date'>"+hist[h].d+"</span><span class='tl-txt'>"+hist[h].t+"</span></div>";
+  var colNum=Math.ceil(units[0]/16),uInCol=((units[0]-1)%16)+1;
+  serverCard.innerHTML=
+    "<div class='sc-title'>"+srv.id+"</div>"
+    +"<div class='sc-sub'>"+dc.name+" &bull; "+rack.name+"</div>"
+    +"<div class='sc-section'><h4>Localisation</h4>"
+      +"<div class='sc-row'><span class='k'>Datacentre</span><span class='v'>"+dc.name+"</span></div>"
+      +"<div class='sc-row'><span class='k'>Lieu</span><span class='v'>"+(dc.location||"—")+"</span></div>"
+      +"<div class='sc-row'><span class='k'>Baie</span><span class='v'>"+rack.name+"</span></div>"
+      +"<div class='sc-row'><span class='k'>Type baie</span><span class='v'>"+rt.label+"</span></div>"
+      +"<div class='sc-row'><span class='k'>Position</span><span class='v'>U"+units[0]+(units.length>1?" \u2192 U"+units[units.length-1]:"")+"</span></div>"
+      +"<div class='sc-row'><span class='k'>Colonne / ligne</span><span class='v'>Col "+colNum+" / pos "+uInCol+"</span></div>"
+      +"<div class='sc-row'><span class='k'>Port câble</span><span class='v'>"+rt.mapPortByU(units[0])+"</span></div>"
+    +"</div>"
+    +"<div class='sc-section'><h4>Équipement</h4>"
+      +"<div class='sc-row'><span class='k'>Hauteur</span><span class='v'>"+srv.heightU+"U</span></div>"
+      +"<div class='sc-row'><span class='k'>Statut</span><span class='v'><span class='sc-status active'>● Actif</span></span></div>"
+    +"</div>"
+    +"<div class='sc-section'><h4>Occupation de la baie</h4>"
+      +"<div class='sc-row'><span class='k'>Occupés</span><span class='v'>"+stats.occupied+" U / "+rt.capacityU+"U</span></div>"
+      +"<div class='sc-row'><span class='k'>Libres</span><span class='v'>"+stats.free+" U</span></div>"
+    +"</div>"
+    +"<div class='sc-section'><h4>Historique d'interventions</h4><div class='timeline'>"+histHtml+"</div></div>";
+  lrwTitle.textContent=rack.name;
+  lrwMeta.textContent=dc.name+" \u2022 "+rt.label;
+  renderRack(lrwChassisWrap,rack,units,null);
+  locateResult.classList.add("visible");
+  setTimeout(function(){var hl=lrwChassisWrap.querySelector(".u-cell.highlight");if(hl)hl.scrollIntoView({block:"center",behavior:"smooth"});},80);
+}
+
+// ══ PAGE 2 : EXPLORER ══
+var explDcSelect=document.getElementById("explDcSelect");
+var explRackSelect=document.getElementById("explRackSelect");
+var explRackGrid=document.getElementById("explRackGrid");
+var explRackTitle=document.getElementById("explRackTitle");
+var explRackMeta=document.getElementById("explRackMeta");
+var explRackStats=document.getElementById("explRackStats");
+var explRackVisualizer=document.getElementById("explRackVisualizer");
+
+function renderExplore(){
+  explDcSelect.innerHTML="";
+  for(var i=0;i<datacentres.length;i++){var o=document.createElement("option");o.value=datacentres[i].id;o.textContent=datacentres[i].name;explDcSelect.appendChild(o);}
+  if(!getDC(state.explDcId))state.explDcId=datacentres[0]?datacentres[0].id:"";
+  explDcSelect.value=state.explDcId;
+  renderExplRacks();
+}
+// Couleur de barre de remplissage : vert foncé (0%) → orange (60%) → rouge foncé (90%+)
+function fillColor(pct){
+  var t=Math.min(pct,100)/100; // 0..1
+  var r,g,b;
+  if(t<=0.6){
+    // vert vif #22c55e → orange foncé #b85c00  (0% → 60%)
+    var u=t/0.6;
+    r=Math.round(34  + u*(184-34));
+    g=Math.round(197 + u*(92-197));
+    b=Math.round(94  + u*(0-94));
+  } else {
+    // orange foncé #b85c00 → rouge foncé #8b1a1a  (60% → 100%)
+    var u=(t-0.6)/0.4;
+    r=Math.round(184 + u*(139-184));
+    g=Math.round(92  + u*(26-92));
+    b=Math.round(0   + u*(26-0));
+  }
+  return "rgb("+r+","+g+","+b+")";
+}
+function renderExplRacks(){
+  var dc=getDC(state.explDcId);explRackSelect.innerHTML="";explRackGrid.innerHTML="";if(!dc)return;
+  if(!getRack(dc,state.explRackId))state.explRackId=dc.racks[0]?dc.racks[0].id:"";
+  for(var i=0;i<dc.racks.length;i++){
+    var rack=dc.racks[i],rt=rackTypePortMapping[rack.rackType],stats=getRackStats(rack),pct=Math.round(stats.occupied/rt.capacityU*100);
+    var o=document.createElement("option");o.value=rack.id;o.textContent=rack.name+" ("+rt.capacityU+"U)";explRackSelect.appendChild(o);
+    var cls="rack-card"+(rack.id===state.explRackId?" active":"");
+    var card=document.createElement("article");card.className=cls;
+    var barColor=fillColor(pct);
+    card.innerHTML="<h3>"+rack.name+"</h3><p>"+rt.label+"</p><p>Occ:"+stats.occupied+" Lib:"+stats.free+"</p><div class='rack-fill'><div class='rack-fill-bar' style='width:"+pct+"%;background:"+barColor+"'></div></div>";
+    (function(id){card.addEventListener("click",function(){state.explRackId=id;renderExplDetail();renderExplRacks();});})(rack.id);
+    explRackGrid.appendChild(card);
+  }
+  explRackSelect.value=state.explRackId;
+  renderExplDetail();
+}
+function renderExplDetail(){
+  var dc=getDC(state.explDcId),rack=getRack(dc,state.explRackId);
+  explRackStats.innerHTML="";explRackMeta.textContent="";
+  if(!rack){explRackTitle.textContent="Sélectionnez une baie";explRackVisualizer.innerHTML="";return;}
+  var rt=rackTypePortMapping[rack.rackType],stats=getRackStats(rack),pct=Math.round(stats.occupied/rt.capacityU*100);
+  explRackTitle.textContent="Baie "+rack.name;
+  explRackMeta.textContent=(dc.name||"")+" \u2022 "+rt.label;
+  explRackStats.innerHTML=
+    "<span class='stat-chip'><i style='background:var(--occupied)'></i>"+stats.occupied+" occ</span>"
+   +"<span class='stat-chip'><i style='background:var(--free)'></i>"+stats.free+" lib</span>"
+   +"<span class='stat-chip'><i style='background:var(--blocked)'></i>"+stats.blocked+" blq</span>"
+   +"<span class='stat-chip'><i style='background:var(--reserved)'></i>"+stats.reserved+" rés</span>"
+   +"<span class='stat-chip' style='color:var(--muted)'>"+pct+"%</span>";
+  var _rack=rack,_dc=dc;
+  function doRefresh(){renderExplDetail();renderExplRacks();}
+  renderRack(explRackVisualizer,_rack,[],null,function(u){
+    toggleReserveU(_rack,_dc,u,doRefresh);
+  });
+}
+explDcSelect.addEventListener("change",function(e){state.explDcId=e.target.value;state.explRackId="";renderExplRacks();});
+explRackSelect.addEventListener("change",function(e){state.explRackId=e.target.value;renderExplDetail();renderExplRacks();});
+
+// ══ PAGE 3 : PLACER ══
+var placeDcSelect=document.getElementById("placeDc");
+var placeModel=document.getElementById("placeModel");
+var placePower=document.getElementById("placePower");
+var placeHeat=document.getElementById("placeHeat");
+var placePriority=document.getElementById("placePriority");
+var suggestionsList=document.getElementById("suggestionsList");
+var placeResultsTitle=document.getElementById("placeResultsTitle");
+var placeRefInput=document.getElementById("placeRefInput");
+var placeRefAc=document.getElementById("placeRefAc");
+var placeRefCard=document.getElementById("placeRefCard");
+var placeRefSelect=document.getElementById("placeRefSelect");
+var currentPlaceMode="manual";
+var currentRefModel=null;
+var placeRefAcFocused=-1;
+
+function setPlaceMode(mode){
+  currentPlaceMode=mode;
+  document.getElementById("modeManual").classList.toggle("active",mode==="manual");
+  document.getElementById("modeRef").classList.toggle("active",mode==="ref");
+  document.getElementById("placeManualPanel").style.display=mode==="manual"?"":"none";
+  document.getElementById("placeRefPanel").style.display=mode==="ref"?"":"none";
+}
+
+function getCatalogModel(id){for(var i=0;i<serverCatalog.length;i++)if(serverCatalog[i].id===id)return serverCatalog[i];return null;}
+
+function renderRefCard(m){
+  if(!m){placeRefCard.style.display="none";currentRefModel=null;return;}
+  currentRefModel=m;
+  var uCls="u"+m.heightU;
+  var compatTags="";
+  if(m.cooling==="watercooling")compatTags+="<span class='compat-tag'>💧 Watercooling requis</span>";
+  if(m.powerW>1500)compatTags+="<span class='compat-tag'>⚡ PDU haute puissance</span>";
+  if(m.powerW<=350)compatTags+="<span class='compat-tag'>🔋 Basse consommation</span>";
+  if(m.heightU===4)compatTags+="<span class='compat-tag'>📐 Espace 4U requis</span>";
+  if(m.heightU===2)compatTags+="<span class='compat-tag'>📏 Format 2U</span>";
+  placeRefCard.innerHTML=
+    "<div style='font-weight:800;color:#fff;margin-bottom:.2rem'>"+m.label+"</div>"
+    +"<div style='color:var(--muted);font-size:.7rem;margin-bottom:.4rem'>"+m.notes+"</div>"
+    +"<div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.3rem'>"
+      +"<span class='ref-badge "+uCls+"'>"+m.heightU+"U</span>"
+      +"<span class='ref-badge' style='background:#0c1835;color:#94a3b8;border:1px solid #1e2e58'>⚡ "+m.powerW+" W</span>"
+      +"<span class='ref-badge' style='background:#0c1835;color:#94a3b8;border:1px solid #1e2e58'>🌡 "+m.heatBTU+" BTU/h</span>"
+    +"</div>"
+    +"<div class='ref-compat'>"+compatTags+"</div>";
+  placeRefCard.style.display="block";
+  // sync manual fields
+  placeModel.value=String(m.heightU);
+  placePower.value=String(m.powerW);
+  placeHeat.value=String(m.heatBTU);
+}
+
+function renderPlaceRefAc(q){
+  placeRefAc.innerHTML="";placeRefAcFocused=-1;
+  if(!q||q.length<1){placeRefAc.classList.remove("open");return;}
+  var qu=q.toLowerCase(),matches=[];
+  for(var i=0;i<serverCatalog.length;i++){
+    var m=serverCatalog[i];
+    if(m.label.toLowerCase().indexOf(qu)!==-1||m.id.toLowerCase().indexOf(qu)!==-1)matches.push(m);
+  }
+  if(matches.length===0){placeRefAc.classList.remove("open");return;}
+  for(var j=0;j<matches.length;j++){
+    (function(m){
+      var item=document.createElement("div");item.className="ac-item";
+      item.innerHTML="<span class='ac-id'>"+m.label+"</span><span class='ac-loc'>"+m.notes+"</span><span class='ac-badge'>"+m.heightU+"U "+m.powerW+"W</span>";
+      item.addEventListener("click",function(){placeRefInput.value=m.label;placeRefAc.classList.remove("open");renderRefCard(m);placeRefSelect.value=m.id;});
+      placeRefAc.appendChild(item);
+    })(matches[j]);
+  }
+  placeRefAc.classList.add("open");
+}
+placeRefInput.addEventListener("input",function(){renderPlaceRefAc(placeRefInput.value.trim());});
+placeRefInput.addEventListener("keydown",function(e){
+  var items=placeRefAc.querySelectorAll(".ac-item");
+  if(e.key==="ArrowDown"){placeRefAcFocused=Math.min(placeRefAcFocused+1,items.length-1);for(var i=0;i<items.length;i++)items[i].classList.toggle("focused",i===placeRefAcFocused);e.preventDefault();}
+  else if(e.key==="ArrowUp"){placeRefAcFocused=Math.max(placeRefAcFocused-1,0);for(var i=0;i<items.length;i++)items[i].classList.toggle("focused",i===placeRefAcFocused);e.preventDefault();}
+  else if(e.key==="Enter"&&placeRefAcFocused>=0&&items[placeRefAcFocused]){items[placeRefAcFocused].click();}
+  else if(e.key==="Escape"){placeRefAc.classList.remove("open");}
+});
+placeRefSelect.addEventListener("change",function(){
+  var m=getCatalogModel(placeRefSelect.value);
+  if(m){placeRefInput.value=m.label;renderRefCard(m);}
+});
+document.addEventListener("click",function(e){if(!e.target.closest("#placeRefPanel"))placeRefAc.classList.remove("open");});
+
+function initPlaceDcOptions(){
+  placeDcSelect.innerHTML="<option value=''>— Tous —</option>";
+  for(var i=0;i<datacentres.length;i++){var o=document.createElement("option");o.value=datacentres[i].id;o.textContent=datacentres[i].name;placeDcSelect.appendChild(o);}
+  placeRefSelect.innerHTML="<option value=''>— Sélectionner —</option>";
+  for(var j=0;j<serverCatalog.length;j++){var o2=document.createElement("option");o2.value=serverCatalog[j].id;o2.textContent=serverCatalog[j].label+" ("+serverCatalog[j].heightU+"U, "+serverCatalog[j].powerW+"W)";placeRefSelect.appendChild(o2);}
+}
+function findFreeSlots(rack,heightU){
+  var rt=rackTypePortMapping[rack.rackType],rows=buildURows(rack),slots=[];
+  for(var u=1;u<=rt.capacityU-heightU+1;u++){
+    if(heightU>1&&u%2===0)continue;
+    var ok=true;for(var k=0;k<heightU;k++)if(rows[u-1+k].status!=="free"){ok=false;break;}
+    if(ok)slots.push(u);
+  }
+  return slots;
+}
+function scoreSuggestion(dc,rack,priority){
+  var rt=rackTypePortMapping[rack.rackType],stats=getRackStats(rack),occRate=stats.occupied/rt.capacityU;
+  var pue=dc.pue||1.5;
+  var energyScore=Math.max(0,Math.min(1,(2.0-pue)/1.0));
+  var cStr=(dc.cooling||"").toLowerCase();var coolingType=(cStr.indexOf("water")!==-1||cStr.indexOf("eau")!==-1||cStr.indexOf("froide")!==-1||cStr.indexOf("free")!==-1)?0.9:0.5;
+  var coolingScore=coolingType*0.6+(1-occRate)*0.4;
+  var compatScore=(1-occRate)*0.7+0.3;
+  var global;
+  if(priority==="energy")global=energyScore*0.6+coolingScore*0.2+compatScore*0.2;
+  else if(priority==="cooling")global=energyScore*0.2+coolingScore*0.6+compatScore*0.2;
+  else if(priority==="proximity")global=compatScore*0.7+energyScore*0.15+coolingScore*0.15;
+  else global=energyScore*0.35+coolingScore*0.35+compatScore*0.3;
+  return{energy:energyScore,cooling:coolingScore,compat:compatScore,global:global};
+}
+document.getElementById("placeSearch").addEventListener("click",function(){
+  if(currentPlaceMode==="ref"&&!currentRefModel){
+    placeResultsTitle.textContent="Veuillez sélectionner une référence de serveur";placeResultsTitle.style.color="var(--blocked)";suggestionsList.innerHTML="";return;
+  }
+  var heightU=parseInt(placeModel.value)||2,filterDc=placeDcSelect.value,priority=placePriority.value;
+  var candidates=[];
+  for(var d=0;d<datacentres.length;d++){
+    var dc=datacentres[d];if(filterDc&&dc.id!==filterDc)continue;
+    for(var r=0;r<dc.racks.length;r++){
+      var rack=dc.racks[r],slots=findFreeSlots(rack,heightU);if(slots.length===0)continue;
+      var scores=scoreSuggestion(dc,rack,priority);
+      candidates.push({dc:dc,rack:rack,uStart:slots[0],heightU:heightU,slots:slots,scores:scores});
+    }
+  }
+  candidates.sort(function(a,b){return b.scores.global-a.scores.global;});
+  candidates=candidates.slice(0,6);
+  suggestionsList.innerHTML="";
+  if(candidates.length===0){
+    placeResultsTitle.textContent="Aucun emplacement disponible";placeResultsTitle.style.color="var(--occupied)";
+    suggestionsList.innerHTML="<div class='no-results'>Aucune baie ne peut accueillir un serveur "+heightU+"U.</div>";return;
+  }
+  var modelLabel=currentPlaceMode==="ref"&&currentRefModel?currentRefModel.label:heightU+"U générique";
+  placeResultsTitle.textContent=candidates.length+" emplacement(s) pour "+modelLabel+" — cliquez pour visualiser";
+  placeResultsTitle.style.color="var(--text)";
+  var ranks=["🥇","🥈","🥉","4","5","6"],rankCls=["gold","silver","bronze","","",""];
+  for(var i=0;i<candidates.length;i++){
+    (function(c,rank,rankC,idx){
+      var sc=c.scores,pct=function(v){return Math.round(v*100);};
+      var div=document.createElement("div");div.className="suggestion-card"+(idx===0?" best":"");
+      div.style.cursor="default";
+      div.innerHTML=
+        "<div class='sg-rank "+rankC+"'>"+rank+"</div>"
+        +"<div>"
+          +"<div class='sg-name'>"+c.rack.name+" — U"+c.uStart+(c.heightU>1?"\u2011U"+(c.uStart+c.heightU-1):"")+"</div>"
+          +"<div class='sg-detail'>"+c.dc.name+" &bull; "+c.slots.length+" slot(s) &bull; PUE "+(c.dc.pue||"?")+" &bull; "+(c.dc.cooling||"")+"</div>"
+        +"</div>"
+        +"<div class='sg-actions'>"
+          +"<div class='sg-scores'>"
+            +"<div class='sg-score-bar'><span class='sbl'>Énergie</span><div class='sg-bar'><div class='sg-bar-fill energy' style='width:"+pct(sc.energy)+"%'></div></div></div>"
+            +"<div class='sg-score-bar'><span class='sbl'>Refroid.</span><div class='sg-bar'><div class='sg-bar-fill cooling' style='width:"+pct(sc.cooling)+"%'></div></div></div>"
+            +"<div class='sg-score-bar'><span class='sbl'>Compat.</span><div class='sg-bar'><div class='sg-bar-fill compat' style='width:"+pct(sc.compat)+"%'></div></div></div>"
+            +"<div class='sg-global'>"+pct(sc.global)+"%</div>"
+          +"</div>"
+          +"<button class='btn-reserve-sg'>🔖 Réserver</button>"
+          +"<button class='btn-expl-sg'>🔍 Explorer</button>"
+        +"</div>";
+      // Bouton Réserver : ouvre directement la modale avec les U pré-sélectionnés
+      div.querySelector(".btn-reserve-sg").addEventListener("click",function(e){
+        e.stopPropagation();
+        var sugUs=[];for(var k=0;k<c.heightU;k++)sugUs.push(c.uStart+k);
+        // Ouvre la modale avec tous les U suggérés pré-cochés
+        openReserveModal(c.rack,c.dc,null,function(){
+          document.getElementById("placeSearch").click();
+        });
+        // Pré-cocher les U suggérés dans la grille
+        for(var k=0;k<sugUs.length;k++){
+          var cb=reserveUGrid.querySelector("input[value='"+sugUs[k]+"']");
+          if(cb){cb.checked=true;cb.closest(".u-checkbox-item").classList.add("checked");}
+        }
+        updateReserveUMeta();
+      });
+      // Bouton Explorer : bascule vers l'onglet Explorer avec surbrillance
+      div.querySelector(".btn-expl-sg").addEventListener("click",function(e){
+        e.stopPropagation();
+        var sugUs=[];for(var k=0;k<c.heightU;k++)sugUs.push(c.uStart+k);
+        state.explDcId=c.dc.id;state.explRackId=c.rack.id;
+        switchTab("explore");
+        setTimeout(function(){renderRack(explRackVisualizer,c.rack,[],sugUs);},60);
+      });
+      suggestionsList.appendChild(div);
+    })(candidates[i],ranks[i],rankCls[i],i);
+  }
+});
+document.getElementById("placeReset").addEventListener("click",function(){
+  placeModel.value="2";placePower.value="400";placeHeat.value="1400";placeDcSelect.value="";placePriority.value="balanced";
+  placeRefInput.value="";placeRefAc.classList.remove("open");placeRefCard.style.display="none";placeRefSelect.value="";
+  currentRefModel=null;setPlaceMode("manual");
+  suggestionsList.innerHTML="";placeResultsTitle.textContent="Renseignez les critères puis lancez la recherche";placeResultsTitle.style.color="var(--muted)";
+});
+
+// ══ CHARGEMENT DONNÉES ══
+function applyDataset(data,label){
+  datacentres=data;state.explDcId=data[0]?data[0].id:"";state.explRackId="";
+  document.getElementById("dsBadge").textContent=label;
+  locateInput.value="";acDiv.classList.remove("open");locateResult.classList.remove("visible");
+  renderExplore();initPlaceDcOptions();
+  suggestionsList.innerHTML="";placeResultsTitle.textContent="Renseignez les critères puis lancez la recherche";placeResultsTitle.style.color="var(--muted)";
+}
+document.getElementById("loadSampleButton").addEventListener("click",function(){applyDataset(sampleDatacentres,"Données exemple");});
+document.getElementById("loadTestButton").addEventListener("click",function(){applyDataset(testDatacentres,"Données test");});
+document.getElementById("importDataButton").addEventListener("click",function(){document.getElementById("importDataInput").click();});
+document.getElementById("importDataInput").addEventListener("change",function(){
+  var file=this.files&&this.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(e){try{var p=JSON.parse(e.target.result);if(!Array.isArray(p)||p.length===0)return;applyDataset(p,"Fichier: "+file.name);}catch(err){}document.getElementById("importDataInput").value="";};
+  reader.readAsText(file);
+});
+
+// ══ INIT ══
+renderExplore();
+initPlaceDcOptions();
+</script>
+</body>
+</html>

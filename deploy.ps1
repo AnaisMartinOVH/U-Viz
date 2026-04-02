@@ -14,13 +14,15 @@ New-Item $dist -ItemType Directory | Out-Null
 $files = @(
     "index.html"
     "mapping.html"
-    "mapping-network-u.json"
     "css/style.css"
     "css/mapping.css"
+    "js/csv-parser.js"
+    "js/data-loader.js"
     "js/app-state.js"
     "js/filter.js"
     "js/rack-render.js"
     "js/reserve.js"
+    "js/audit-store.js"
     "js/page-locate.js"
     "js/page-explore.js"
     "js/page-place.js"
@@ -31,9 +33,11 @@ $files = @(
     "js/dataset-loader.js"
     "js/mapping-tool.js"
     "data/rack-types.js"
-    "data/bl-data.js"
-    "data/dataset.json"
-    "data/unknown-racks.json"
+    "mapping-network-u.json"  # topologie de câblage switch (pas de données serveur)
+    # data/bl-data.js       — données sensibles, chargées par l'utilisateur
+    # data/dataset.json     — données sensibles, chargées par l'utilisateur
+    # data/unknown-racks.json — données sensibles, chargées par l'utilisateur
+    # mapping-network-u.json  — données sensibles, chargées par l'utilisateur
 )
 
 # Copy each file
@@ -73,18 +77,15 @@ if (Test-Path $lwidJson) {
     Copy-Item $lwidJson $lwidDist
 }
 
+$lwidExe = "C:\Users\aamartin\AppData\Local\lwid\lwid.exe"
+
 Write-Host ""
 Write-Host "Pushing to lookwhatidid.ovh..." -ForegroundColor Cyan
 Push-Location $dist
 try {
-    if (Test-Path $lwidDist) {
-        lwid push
-    }
-    else {
-        lwid push --server https://lookwhatidid.ovh --dir .
-    }
+    & $lwidExe push -f -y
 
-    # Save .lwid.json back to project root on first push
+    # Save .lwid.json back to project root after first push
     $lwidDistAfter = Join-Path $dist ".lwid.json"
     if ((Test-Path $lwidDistAfter) -and !(Test-Path $lwidJson)) {
         Copy-Item $lwidDistAfter $lwidJson
@@ -98,4 +99,4 @@ finally {
 
 Write-Host ""
 Write-Host "Deploy complete!" -ForegroundColor Green
-Write-Host "Run: Push-Location dist; lwid info" -ForegroundColor Gray
+Write-Host "View URL: https://lookwhatidid.ovh/p/gzfzbHA_ZVRn#OGwd05ERT8Ml5Yq6ViSrPln6_Fae8h3s7LFeadeoJAc" -ForegroundColor Cyan

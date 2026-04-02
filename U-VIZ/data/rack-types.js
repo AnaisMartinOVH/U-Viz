@@ -29,6 +29,27 @@
     _ports:{"1":"Ethernet12/1","2":"Ethernet12/2","3":"Ethernet12/3","4":"Ethernet12/4","5":"Ethernet13/1","6":"Ethernet13/2","7":"Ethernet13/3","8":"Ethernet13/4","9":"Ethernet14/1","10":"Ethernet14/2","11":"Ethernet14/3","12":"Ethernet14/4","13":"Ethernet15/1","14":"Ethernet15/2","15":"Ethernet15/3","16":"Ethernet15/4","17":"Ethernet16/1","18":"Ethernet16/2","19":"Ethernet16/3","20":"Ethernet16/4","21":"Ethernet17/1","22":"Ethernet17/2","23":"Ethernet17/3","24":"Ethernet17/4","25":"Ethernet18/1","26":"Ethernet18/2","27":"Ethernet18/3","28":"Ethernet18/4","29":"Ethernet19/1","30":"Ethernet19/2","31":"Ethernet19/3","32":"Ethernet19/4"},
     mapPortByU:function(u){return this._ports[String(u)]||"Eth?/??";}
   },
+  // ── Baies verticales 1.5U — 24 positions logiques, colonne unique ──
+  TYPE_36U_CISCO_1946:{
+    label:"24U vertical — Cisco EthernetXX/Y 12-17 (1946)",capacityU:24,vertical:true,
+    _ports:{"1":"Ethernet12/1","2":"Ethernet12/2","3":"Ethernet12/3","4":"Ethernet12/4","5":"Ethernet13/1","6":"Ethernet13/2","7":"Ethernet13/3","8":"Ethernet13/4","9":"Ethernet14/1","10":"Ethernet14/2","11":"Ethernet14/3","12":"Ethernet14/4","13":"Ethernet15/1","14":"Ethernet15/2","15":"Ethernet15/3","16":"Ethernet15/4","17":"Ethernet16/1","18":"Ethernet16/2","19":"Ethernet16/3","20":"Ethernet16/4","21":"Ethernet17/1","22":"Ethernet17/2","23":"Ethernet17/3","24":"Ethernet17/4"},
+    mapPortByU:function(u){return this._ports[String(u)]||"Eth??/?"}
+  },
+  TYPE_48U_1857:{
+    label:"24U vertical — Cisco EthernetXX/Y 15-20 (1857)",capacityU:24,vertical:true,
+    _ports:{"1":"Ethernet15/1","2":"Ethernet15/2","3":"Ethernet15/3","4":"Ethernet15/4","5":"Ethernet16/1","6":"Ethernet16/2","7":"Ethernet16/3","8":"Ethernet16/4","9":"Ethernet17/1","10":"Ethernet17/2","11":"Ethernet17/3","12":"Ethernet17/4","13":"Ethernet18/1","14":"Ethernet18/2","15":"Ethernet18/3","16":"Ethernet18/4","17":"Ethernet19/1","18":"Ethernet19/2","19":"Ethernet19/3","20":"Ethernet19/4","21":"Ethernet20/1","22":"Ethernet20/2","23":"Ethernet20/3","24":"Ethernet20/4"},
+    mapPortByU:function(u){return this._ports[String(u)]||"Eth??/?"}
+  },
+  TYPE_24U_1858:{
+    label:"24U vertical — Cisco EthernetXX/Y 15-20 (1858)",capacityU:24,vertical:true,
+    _ports:{"1":"Ethernet15/1","2":"Ethernet15/2","3":"Ethernet15/3","4":"Ethernet15/4","5":"Ethernet16/1","6":"Ethernet16/2","7":"Ethernet16/3","8":"Ethernet16/4","9":"Ethernet17/1","10":"Ethernet17/2","11":"Ethernet17/3","12":"Ethernet17/4","13":"Ethernet18/1","14":"Ethernet18/2","15":"Ethernet18/3","16":"Ethernet18/4","17":"Ethernet19/1","18":"Ethernet19/2","19":"Ethernet19/3","20":"Ethernet19/4","21":"Ethernet20/1","22":"Ethernet20/2","23":"Ethernet20/3","24":"Ethernet20/4"},
+    mapPortByU:function(u){return this._ports[String(u)]||"Eth??/?"}
+  },
+  TYPE_48U_1948:{
+    label:"24U vertical — flat 1-24 (1948)",capacityU:24,vertical:true,
+    _ports:{"1":"1","2":"2","3":"3","4":"4","5":"5","6":"6","7":"7","8":"8","9":"9","10":"10","11":"11","12":"12","13":"13","14":"14","15":"15","16":"16","17":"17","18":"18","19":"19","20":"20","21":"21","22":"22","23":"23","24":"24"},
+    mapPortByU:function(u){return this._ports[String(u)]||"?"}
+  },
   // ── 48U Mellanox slot/subport  (rack_type 1588/1771)  XX/Y slots 3-14
   TYPE_48U_MELLANOX_S2:{
     label:"48U — Mellanox X/Y (1588)",capacityU:48,

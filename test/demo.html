@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>U-VIZ — Démo Interactive</title>
+<style>
+:root {
+  --bg:#07090f; --panel:#0f1628; --panel2:#141e36; --card:#1a2540;
+  --text:#dde8ff; --muted:#6a80b8; --accent:#4f8ef7; --border:#1e2e58;
+  --occupied:#e53e3e; --free:#22c55e; --blocked:#f59e0b; --reserved:#8b5cf6;
+  --highlight:#facc15;
+  --pass:#16a34a; --warn:#d97706;
+}
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:Inter,'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+/* Header */
+.demo-header {
+  background:linear-gradient(90deg,#0c1530 0%,#0a1020 100%);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem; height:52px;
+  display:flex; align-items:center; gap:1.5rem;
+}
+.logo { font-size:1.3rem; font-weight:800; letter-spacing:.03em; color:#fff; }
+.logo span { color:var(--accent); }
+.demo-badge { background:#1a3a6a; color:#7ab3ff; border:1px solid #2a4a8a; border-radius:12px; font-size:.72rem; font-weight:700; padding:2px 10px; letter-spacing:.08em; }
+.demo-subtitle { color:var(--muted); font-size:.8rem; margin-left:auto; }
+
+/* Layout */
+.demo-body { display:grid; grid-template-columns:260px 1fr; gap:0; min-height:calc(100vh - 52px); }
+
+/* Sidebar nav */
+.demo-nav { background:var(--panel); border-right:1px solid var(--border); padding:20px 0; }
+.demo-nav h3 { color:var(--muted); font-size:.68rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; padding:0 18px 8px; }
+.demo-nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 18px; cursor:pointer; font-size:.85rem; color:var(--muted);
+  border-left:3px solid transparent; transition:all .15s;
+}
+.demo-nav-item:hover { color:var(--text); background:rgba(79,142,247,.07); border-left-color:transparent; }
+.demo-nav-item.active { color:#fff; background:rgba(79,142,247,.12); border-left-color:var(--accent); }
+.demo-nav-item .nav-icon { font-size:1.1rem; width:22px; text-align:center; }
+
+/* Content area */
+.demo-content { padding:32px 40px; overflow-y:auto; max-height:calc(100vh - 52px); }
+
+/* Section */
+.demo-section { display:none; }
+.demo-section.active { display:block; }
+.section-title { font-size:1.25rem; font-weight:700; margin-bottom:6px; }
+.section-subtitle { color:var(--muted); font-size:.85rem; margin-bottom:24px; line-height:1.5; }
+
+/* Feature card */
+.feature-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; margin-bottom:28px; }
+.feature-card {
+  background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px;
+  transition:border-color .2s;
+}
+.feature-card:hover { border-color:var(--accent); }
+.feature-card h4 { font-size:.9rem; margin-bottom:6px; display:flex; align-items:center; gap:8px; }
+.feature-card p { color:var(--muted); font-size:.8rem; line-height:1.5; }
+
+/* Mini rack */
+.mini-rack-wrap { display:flex; flex-direction:column; gap:12px; }
+.mini-rack-label { font-size:.75rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
+.rack-demo-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:3px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:6px;
+  width:100%;
+  max-width:500px;
+}
+.rack-u {
+  height:22px; border-radius:3px; display:flex; align-items:center;
+  justify-content:space-between; padding:0 6px;
+  font-size:.65rem; font-weight:600; cursor:default;
+  transition:transform .1s, box-shadow .1s;
+  position:relative;
+}
+.rack-u:hover { transform:scaleY(1.06); z-index:2; box-shadow:0 2px 8px rgba(0,0,0,.4); }
+.rack-u.free    { background:#0d1f0e; color:#4ade80; border:1px solid #166534; }
+.rack-u.occ     { background:#1f0d0d; color:#fca5a5; border:1px solid #7f1d1d; }
+.rack-u.blocked { background:#1f1700; color:#fcd34d; border:1px solid #78350f; }
+.rack-u.manual  { background:#1f1a00; color:#fde68a; border:1px dashed #92400e; }
+.rack-u.moved   { background:#0d1a2e; color:#93c5fd; border:1px solid #1d4ed8; }
+.rack-u.validated { background:#0a1f14; color:#6ee7b7; border:1px solid #065f46; }
+.u-badge { font-size:.55rem; padding:1px 4px; border-radius:3px; }
+.badge-free     { background:#14532d; color:#4ade80; }
+.badge-occ      { background:#7f1d1d; color:#fca5a5; }
+.badge-manual   { background:#78350f; color:#fde68a; }
+.badge-audit    { background:#1e3a5f; color:#93c5fd; }
+
+/* Status pill */
+.status-pill { display:inline-flex; align-items:center; gap:5px; padding:4px 12px; border-radius:14px; font-size:.78rem; font-weight:600; }
+.status-pending   { background:#1c1f26; border:1px solid #4b5563; color:#9ca3af; }
+.status-reviewed  { background:#1c1400; border:1px solid #92400e; color:#fbbf24; }
+.status-validated { background:#0a1f14; border:1px solid #065f46; color:#4ade80; }
+
+/* Filter demo */
+.filter-demo-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+.filter-chip {
+  padding:5px 12px; border-radius:16px; border:1px solid var(--border); background:var(--card);
+  color:var(--muted); font-size:.78rem; cursor:pointer; transition:all .2s;
+}
+.filter-chip:hover { border-color:var(--accent); color:var(--text); }
+.filter-chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+/* Stats bar */
+.stats-row { display:flex; gap:20px; margin-bottom:24px; flex-wrap:wrap; }
+.stat-card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px 20px; min-width:120px; }
+.stat-card .stat-val { font-size:1.6rem; font-weight:800; color:var(--accent); }
+.stat-card .stat-label { font-size:.72rem; color:var(--muted); margin-top:2px; }
+
+/* Audit demo */
+.audit-sim { background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:20px; }
+.audit-sim h4 { font-size:.85rem; margin-bottom:12px; color:var(--text); }
+.audit-step { display:flex; align-items:flex-start; gap:12px; padding:8px 0; border-top:1px solid var(--border); }
+.audit-step:first-of-type { border-top:none; }
+.step-num { background:var(--accent); color:#fff; border-radius:50%; width:22px; height:22px; display:flex; align-items:center; justify-content:center; font-size:.7rem; font-weight:800; flex-shrink:0; margin-top:2px; }
+.step-text { font-size:.82rem; color:var(--muted); line-height:1.5; }
+.step-text strong { color:var(--text); }
+
+/* Server list */
+.server-list { display:flex; flex-direction:column; gap:3px; max-width:480px; }
+.server-row { display:flex; align-items:center; gap:8px; padding:5px 8px; background:var(--card); border-radius:4px; font-size:.78rem; border:1px solid var(--border); }
+.srv-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.srv-name { font-weight:600; min-width:90px; }
+.srv-port { color:var(--muted); min-width:40px; font-family:monospace; }
+.srv-state { font-size:.7rem; padding:1px 6px; border-radius:3px; color:#fff; }
+.srv-u { color:var(--muted); font-size:.72rem; margin-left:auto; }
+
+/* Interactive buttons */
+.btn { cursor:pointer; border-radius:6px; border:1px solid var(--border); background:var(--card); color:var(--text); padding:6px 14px; font-size:.8rem; transition:all .15s; }
+.btn:hover { border-color:var(--accent); background:rgba(79,142,247,.08); }
+.btn-primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn-primary:hover { background:#6aa3ff; }
+.btn-group { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+
+/* Code block */
+.code-block { background:#0a0f1a; border:1px solid var(--border); border-radius:6px; padding:14px 16px; font-family:'Cascadia Code','Fira Code',monospace; font-size:.75rem; color:#7dd3fc; overflow-x:auto; margin-bottom:16px; }
+.code-block .cm  { color:#6b7280; }
+.code-block .kw  { color:#c084fc; }
+.code-block .str { color:#86efac; }
+.code-block .fn  { color:#fbbf24; }
+.code-block .num { color:#fb923c; }
+
+/* Timeline */
+.timeline { display:flex; flex-direction:column; gap:0; }
+.tl-item { display:flex; gap:14px; padding:10px 0; position:relative; }
+.tl-item::before { content:''; position:absolute; left:11px; top:34px; bottom:-10px; width:2px; background:var(--border); }
+.tl-item:last-child::before { display:none; }
+.tl-dot { width:24px; height:24px; border-radius:50%; border:2px solid var(--accent); background:var(--bg); display:flex; align-items:center; justify-content:center; font-size:.7rem; flex-shrink:0; margin-top:2px; }
+.tl-content h4 { font-size:.85rem; margin-bottom:3px; }
+.tl-content p  { font-size:.78rem; color:var(--muted); line-height:1.5; }
+
+/* Responsive */
+@media(max-width:700px){
+  .demo-body { grid-template-columns:1fr; }
+  .demo-nav { display:flex; overflow-x:auto; border-right:none; border-bottom:1px solid var(--border); padding:0; }
+  .demo-nav-item { padding:10px 14px; border-left:none; border-bottom:3px solid transparent; white-space:nowrap; }
+  .demo-nav-item.active { border-bottom-color:var(--accent); border-left-color:transparent; }
+  .demo-content { padding:20px; }
+}
+
+/* Animated highlight */
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+.anim-pulse { animation:pulse 1.5s infinite; }
+
+/* Tooltip */
+.tooltip { position:absolute; z-index:100; background:#1e2a45; border:1px solid var(--accent); border-radius:6px; padding:6px 10px; font-size:.75rem; color:var(--text); pointer-events:none; white-space:nowrap; display:none; }
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header class="demo-header">
+  <div class="logo">U<span>-VIZ</span></div>
+  <span class="demo-badge">DÉMO INTERACTIVE</span>
+  <span class="demo-subtitle">Visualiseur de baies de datacenter · OVHcloud</span>
+</header>
+
+<!-- ══ BODY ══ -->
+<div class="demo-body">
+
+  <!-- Navigation -->
+  <nav class="demo-nav" id="demoNav">
+    <h3>Fonctionnalités</h3>
+    <div class="demo-nav-item active" data-section="overview" onclick="showSection('overview')">
+      <span class="nav-icon">🏠</span> Vue d'ensemble
+    </div>
+    <div class="demo-nav-item" data-section="visualizer" onclick="showSection('visualizer')">
+      <span class="nav-icon">🔲</span> Visualiseur de baies
+    </div>
+    <div class="demo-nav-item" data-section="filters" onclick="showSection('filters')">
+      <span class="nav-icon">🔍</span> Filtres dynamiques
+    </div>
+    <div class="demo-nav-item" data-section="audit" onclick="showSection('audit')">
+      <span class="nav-icon">✏️</span> Mode Audit
+    </div>
+    <div class="demo-nav-item" data-section="states" onclick="showSection('states')">
+      <span class="nav-icon">💡</span> États machine
+    </div>
+    <div class="demo-nav-item" data-section="data" onclick="showSection('data')">
+      <span class="nav-icon">📦</span> Données & API
+    </div>
+  </nav>
+
+  <!-- Contenu -->
+  <main class="demo-content">
+
+    <!-- ── Overview ── -->
+    <section class="demo-section active" id="sec-overview">
+      <div class="section-title">Vue d'ensemble</div>
+      <p class="section-subtitle">U-VIZ est un outil de visualisation des baies de datacenter OVHcloud. Il affiche en temps réel la position des serveurs physiques dans leurs baies, le câblage réseau, les états machines, et permet aux équipes de corriger le mapping via le Mode Audit.</p>
+
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val" id="statDC">88</div><div class="stat-label">Salles</div></div>
+        <div class="stat-card"><div class="stat-val" id="statRacks">3 168</div><div class="stat-label">Baies</div></div>
+        <div class="stat-card"><div class="stat-val" id="statSrvs">122 252</div><div class="stat-label">Serveurs</div></div>
+        <div class="stat-card"><div class="stat-val" id="statZones">12</div><div class="stat-label">Zones géo</div></div>
+      </div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <h4>🔲 Visualisation U par U</h4>
+          <p>Chaque baie est rendue colonne par colonne, U par U. Les serveurs multi-U sont fusionnés visuellement. Tooltip au survol avec port câble, état machine et label projet.</p>
+        </div>
+        <div class="feature-card">
+          <h4>🔍 Filtres en cascade</h4>
+          <p>Filtrage par Zone géographique → Sous-zone → Salle → Baie. Les dropdowns se mettent à jour dynamiquement. Le périmètre est affiché en temps réel avec le compte de serveurs.</p>
+        </div>
+        <div class="feature-card">
+          <h4>✏️ Mode Audit collaboratif</h4>
+          <p>Permet aux équipes terrain de corriger le mapping : drag & drop des serveurs, saisie manuelle d'IDs, commentaires, statuts (À vérifier / En cours / Validé). Partagé via lwid.store.</p>
+        </div>
+        <div class="feature-card">
+          <h4>💡 États machines en temps réel</h4>
+          <p>17 états distincts (delivered, installed, ready, recycled, etc.) avec couleurs et filtres. Un point coloré par serveur, filtre par état disponible dans la barre principale.</p>
+        </div>
+        <div class="feature-card">
+          <h4>📍 Localiser un serveur</h4>
+          <p>Recherche rapide par nom de serveur : trouve instantanément la salle, la baie et le U. Met en surbrillance jaune le serveur dans la vue baie.</p>
+        </div>
+        <div class="feature-card">
+          <h4>📦 Export JSON</h4>
+          <p>Export de toutes les corrections audit en JSON (avec date, rackId, statut, commentaires, moves et overrides). Import possible pour synchroniser entre collègues.</p>
+        </div>
+      </div>
+
+      <div style="margin-top:8px">
+        <h3 style="font-size:.85rem;color:var(--muted);margin-bottom:12px">Architecture technique</h3>
+        <div class="timeline">
+          <div class="tl-item"><div class="tl-dot">📄</div><div class="tl-content"><h4>dataset.json (3.5 MB)</h4><p>Source unique de vérité : 88 DCs, 3168 baies, 122 252 serveurs. Généré depuis le CSV OVHcloud via generate-all-dataset.ps1. Jamais modifié par l'audit.</p></div></div>
+          <div class="tl-item"><div class="tl-dot">🔲</div><div class="tl-content"><h4>rack-render.js</h4><p>Construit les grilles U visuelles (buildURows, renderRack). Gère les types 24U/28U/44U/48U/96U avec leurs câblages spécifiques.</p></div></div>
+          <div class="tl-item"><div class="tl-dot">✏️</div><div class="tl-content"><h4>audit-store.js</h4><p>Stockage async des corrections. Backend lwid.store (shared, encrypted) avec fallback localStorage. Cache in-memory synchrone pour le rendu.</p></div></div>
+          <div class="tl-item"><div class="tl-dot">🌐</div><div class="tl-content"><h4>lookwhatidid.ovh (IPFS)</h4><p>Déploiement statique sur IPFS. lwid.store injecté automatiquement : les corrections audit sont partagées entre tous les visiteurs du même projet.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Visualiseur ── -->
+    <section class="demo-section" id="sec-visualizer">
+      <div class="section-title">🔲 Visualiseur de baies</div>
+      <p class="section-subtitle">Simulation interactive d'une baie 48U. Survolez les cellules pour voir les tooltips. Cliquez sur les boutons pour changer la disposition.</p>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="loadRackDemo('standard')">Baie 48U standard</button>
+        <button class="btn" onclick="loadRackDemo('dense')">Baie dense (serveurs 2U)</button>
+        <button class="btn" onclick="loadRackDemo('mixed')">Baie mixte + audit</button>
+        <button class="btn" onclick="loadRackDemo('empty')">Baie vide</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+        <div>
+          <div class="mini-rack-label" id="rackDemoTitle">Baie G101A01 — TYPE_48U_STD</div>
+          <br>
+          <div id="rackDemoGrid" class="rack-demo-grid"></div>
+        </div>
+        <div>
+          <div class="mini-rack-label">Légende</div>
+          <br>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:.8rem">
+            <div style="display:flex;align-items:center;gap:8px"><div style="width:20px;height:14px;background:#1f0d0d;border:1px solid #7f1d1d;border-radius:2px"></div> Occupé — serveur physique</div>
+            <div style="display:flex;align-items:center;gap:8px"><div style="width:20px;height:14px;background:#0d1f0e;border:1px solid #166534;border-radius:2px"></div> Libre</div>
+            <div style="display:flex;align-items:center;gap:8px"><div style="width:20px;height:14px;background:#1f1700;border:1px solid #78350f;border-radius:2px"></div> Bloqué / réservé</div>
+            <div style="display:flex;align-items:center;gap:8px"><div style="width:20px;height:14px;background:#1f1a00;border:1px dashed #92400e;border-radius:2px"></div> Saisie manuelle audit</div>
+            <div style="display:flex;align-items:center;gap:8px"><div style="width:20px;height:14px;background:#0d1a2e;border:1px solid #1d4ed8;border-radius:2px"></div> Déplacé (audit)</div>
+            <div style="display:flex;align-items:center;gap:8px"><div style="width:20px;height:14px;background:#1a0a2e;border:1px solid #7c3aed;border-radius:2px"></div> Réservé projet</div>
+          </div>
+          <br>
+          <div id="rackDemoStats" style="background:var(--card);border:1px solid var(--border);border-radius:6px;padding:12px;font-size:.8rem;"></div>
+        </div>
+      </div>
+
+      <br>
+      <div class="mini-rack-label">Serveurs dans cette baie</div>
+      <br>
+      <div class="server-list" id="serverList"></div>
+
+      <div id="demoTooltip" class="tooltip"></div>
+    </section>
+
+    <!-- ── Filtres ── -->
+    <section class="demo-section" id="sec-filters">
+      <div class="section-title">🔍 Filtres dynamiques</div>
+      <p class="section-subtitle">Le système de filtres en cascade permet de restreindre la vue à n'importe quel périmètre géographique ou opérationnel, depuis la zone mondiale jusqu'à une baie précise.</p>
+
+      <div style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:24px">
+        <h4 style="font-size:.85rem;margin-bottom:14px">Simulation filtres — Périmètre actif</h4>
+        <div class="filter-demo-row" id="zoneChips">
+          <span style="font-size:.78rem;color:var(--muted);min-width:60px">Zone :</span>
+        </div>
+        <div class="filter-demo-row" id="sousZoneChips">
+          <span style="font-size:.78rem;color:var(--muted);min-width:60px">Sous-zone :</span>
+        </div>
+        <div style="margin-top:14px;padding:12px;background:var(--card);border-radius:6px;font-size:.82rem" id="filterResult">
+          <span style="color:var(--accent)">🌍 Monde entier</span> — <span id="filterCount">2 Salles · 3 Baies · 5 Serveurs</span>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <h4>🌐 Cascade hiérarchique</h4>
+          <p>Sélectionner une zone filtre automatiquement les sous-zones disponibles, puis les salles, puis les baies. Impossible de sélectionner une combinaison incohérente.</p>
+        </div>
+        <div class="feature-card">
+          <h4>🔄 Reset instantané</h4>
+          <p>Un bouton "Reset filtres" remet tout à zéro en un clic. Les dropdowns custom se referment automatiquement si on clique ailleurs.</p>
+        </div>
+        <div class="feature-card">
+          <h4>💡 Filtre état machine</h4>
+          <p>En plus de la géographie, on peut filtrer par état machine (ready, delivered, recycled, etc.). Les serveurs filtrés apparaissent en grisé dans la baie.</p>
+        </div>
+      </div>
+
+      <div class="code-block"><pre><span class="cm">// Exemple : filtrer sur la zone GRA</span>
+<span class="kw">filterState</span>.zone = <span class="str">'GRA'</span>;
+<span class="kw">var</span> dcs = <span class="fn">getFilteredDCs</span>();
+<span class="cm">// → [ { id:'dc_gra1', name:'GRA1', zone:'GRA', ... } ]</span>
+
+<span class="kw">var</span> racks = <span class="fn">getFilteredRacks</span>();
+<span class="cm">// → [ {dc:..., rack:{name:'G101A01',...}}, {dc:..., rack:{name:'G101A02',...}} ]</span></pre></div>
+    </section>
+
+    <!-- ── Mode Audit ── -->
+    <section class="demo-section" id="sec-audit">
+      <div class="section-title">✏️ Mode Audit</div>
+      <p class="section-subtitle">Le mode audit permet aux équipes terrain de corriger le mapping physique des serveurs directement dans l'interface, sans modifier le dataset source.</p>
+
+      <div class="audit-sim">
+        <h4>Workflow type d'un auditeur</h4>
+        <div class="audit-step">
+          <div class="step-num">1</div>
+          <div class="step-text"><strong>Activer le Mode Audit</strong> — Cliquer sur "🔍 Mode audit" dans la barre en haut de la vue baie. Les cellules deviennent cliquables et draggables.</div>
+        </div>
+        <div class="audit-step">
+          <div class="step-num">2</div>
+          <div class="step-text"><strong>Corriger le placement</strong> — Drag & drop d'un serveur vers son vrai U, ou clic sur une cellule pour saisir manuellement l'ID serveur.</div>
+        </div>
+        <div class="audit-step">
+          <div class="step-num">3</div>
+          <div class="step-text"><strong>Commenter</strong> — Renseigner une observation dans la zone de texte (ex: "port câble mal renseigné"). Le statut passe automatiquement à 🚧 En cours.</div>
+        </div>
+        <div class="audit-step">
+          <div class="step-num">4</div>
+          <div class="step-text"><strong>Valider</strong> — Une fois les corrections vérifiées, cliquer sur "✅ Validé". La baie reçoit un badge vert visible sur la grille.</div>
+        </div>
+        <div class="audit-step">
+          <div class="step-num">5</div>
+          <div class="step-text"><strong>Partager</strong> — Via lwid.store (partagé automatiquement sur lookwhatidid.ovh) ou "⬇ Export JSON" pour transmission manuelle.</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+        <div>
+          <div class="mini-rack-label">Statuts disponibles</div>
+          <br>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="status-pill status-pending">☐ À vérifier — état initial</div>
+            <div class="status-pill status-reviewed">🚧 En cours — correction effectuée (auto)</div>
+            <div class="status-pill status-validated">✅ Validé — confirmation manuelle</div>
+          </div>
+        </div>
+        <div>
+          <div class="mini-rack-label">Simulation interactive</div>
+          <br>
+          <div id="auditSimRack"></div>
+          <br>
+          <div class="btn-group">
+            <button class="btn" onclick="simAuditAction('move')">🔀 Simuler un move</button>
+            <button class="btn" onclick="simAuditAction('manual')">➕ Ajouter serveur</button>
+            <button class="btn" onclick="simAuditAction('validate')">✅ Valider</button>
+            <button class="btn" onclick="simAuditAction('reset')">↺ Reset</button>
+          </div>
+          <div id="auditSimLog" style="font-size:.75rem;color:var(--muted);min-height:30px"></div>
+        </div>
+      </div>
+
+      <div class="code-block"><pre><span class="cm">// AuditStore — API simplifiée</span>
+<span class="kw">await</span> AuditStore.<span class="fn">addMove</span>(<span class="str">'G101A02'</span>, <span class="num">5</span>, <span class="num">12</span>, <span class="str">'322448'</span>, <span class="num">5</span>);
+<span class="kw">await</span> AuditStore.<span class="fn">setComment</span>(<span class="str">'G101A02'</span>, <span class="str">'Port câble à vérifier U12'</span>);
+<span class="kw">await</span> AuditStore.<span class="fn">setStatus</span>(<span class="str">'G101A02'</span>, <span class="str">'validated'</span>);
+<span class="kw">await</span> AuditStore.<span class="fn">refreshCache</span>();
+
+<span class="cm">// Rendu synchrone depuis le cache</span>
+<span class="kw">var</span> corrected = AuditStore.<span class="fn">applyToServers</span>(<span class="str">'G101A02'</span>, originalServers);
+<span class="cm">// → serveur 322448 est maintenant à uStart:12, _moved:true</span></pre></div>
+    </section>
+
+    <!-- ── États ── -->
+    <section class="demo-section" id="sec-states">
+      <div class="section-title">💡 États machine</div>
+      <p class="section-subtitle">Chaque serveur physique a un état dans l'inventaire OVHcloud. U-VIZ les représente par un point coloré et permet de filtrer par état.</p>
+
+      <div id="stateGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:24px"></div>
+
+      <div class="mini-rack-label">Baie simulée — filtre par état</div>
+      <br>
+      <div class="filter-demo-row" id="stateFilterChips"></div>
+      <br>
+      <div id="stateDemoList" class="server-list"></div>
+    </section>
+
+    <!-- ── Données ── -->
+    <section class="demo-section" id="sec-data">
+      <div class="section-title">📦 Données & API</div>
+      <p class="section-subtitle">U-VIZ consomme un dataset statique (dataset.json) généré depuis le CSV OVHcloud. Aucun appel serveur en temps réel : toutes les données sont préchargées.</p>
+
+      <div class="feature-grid">
+        <div class="feature-card">
+          <h4>📄 dataset.json</h4>
+          <p>3.56 MB · Contient tous les DCs, baies et serveurs. Généré par generate-all-dataset.ps1 depuis park-gra-pour-claude-full.csv. Jamais modifié par l'audit.</p>
+        </div>
+        <div class="feature-card">
+          <h4>🗺️ rack-types.js</h4>
+          <p>Définit les types de baies connus (capacité, câblage). Les types inconnus sont résolus dynamiquement par regex (TYPE_48U_XXXX → 48U standard).</p>
+        </div>
+        <div class="feature-card">
+          <h4>🔒 lwid.store</h4>
+          <p>Stockage partagé chiffré, auto-injecté sur lookwhatidid.ovh. Clé "uviz_audit" · Async · Fallback localStorage en local. Structure : {version:1, racks:{...}}</p>
+        </div>
+        <div class="feature-card">
+          <h4>🚀 Déploiement IPFS</h4>
+          <p>deploy.ps1 → dist/ (25 fichiers) → lwid push -f -y. Chaque push crée un nouveau CID IPFS immutable. lwid.store persiste entre les versions.</p>
+        </div>
+      </div>
+
+      <div class="mini-rack-label">Structure dataset.json</div>
+      <br>
+      <div class="code-block"><pre><span class="cm">// Structure simplifiée de dataset.json</span>
+{
+  <span class="str">"datacentres"</span>: [
+    {
+      <span class="str">"id"</span>: <span class="str">"dc_gra1_1"</span>,
+      <span class="str">"name"</span>: <span class="str">"GRA1"</span>,
+      <span class="str">"zone"</span>: <span class="str">"GRA"</span>,
+      <span class="str">"sousZone"</span>: <span class="str">"GRA1"</span>,
+      <span class="str">"racks"</span>: [
+        {
+          <span class="str">"id"</span>: <span class="str">"rack_g101a02"</span>,
+          <span class="str">"name"</span>: <span class="str">"G101A02"</span>,
+          <span class="str">"rackType"</span>: <span class="str">"TYPE_48U_98"</span>,
+          <span class="str">"servers"</span>: [
+            { <span class="str">"name"</span>: <span class="str">"322482"</span>, <span class="str">"uStart"</span>: <span class="num">1</span>, <span class="str">"heightU"</span>: <span class="num">1</span>, <span class="str">"state"</span>: <span class="str">"ready"</span>, <span class="str">"port"</span>: <span class="str">"1"</span> }
+          ],
+          <span class="str">"blocked"</span>: [], <span class="str">"reserved"</span>: []
+        }
+      ]
+    }
+  ]
+}</pre></div>
+
+      <div class="mini-rack-label">Structure audit (lwid.store / localStorage)</div>
+      <br>
+      <div class="code-block"><pre>{
+  <span class="str">"version"</span>: <span class="num">1</span>,
+  <span class="str">"racks"</span>: {
+    <span class="str">"G101A02"</span>: {
+      <span class="str">"status"</span>: <span class="str">"validated"</span>,
+      <span class="str">"comment"</span>: <span class="str">"Port câble à vérifier U12 — confirmé terrain"</span>,
+      <span class="str">"moves"</span>: [
+        { <span class="str">"from"</span>: <span class="num">5</span>, <span class="str">"to"</span>: <span class="num">12</span>, <span class="str">"serverId"</span>: <span class="str">"322448"</span>, <span class="str">"at"</span>: <span class="str">"2026-03-27T10:42:00Z"</span> }
+      ],
+      <span class="str">"overrides"</span>: { <span class="str">"20"</span>: { <span class="str">"serverId"</span>: <span class="str">"NEW-SRV"</span>, <span class="str">"heightU"</span>: <span class="num">1</span> } },
+      <span class="str">"updatedAt"</span>: <span class="str">"2026-03-27T10:45:00Z"</span>
+    }
+  }
+}</pre></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ══ SCRIPTS ══ -->
+<script>
+// ── Navigation ──
+function showSection(id) {
+  document.querySelectorAll('.demo-section').forEach(function(s){ s.classList.remove('active'); });
+  document.querySelectorAll('.demo-nav-item').forEach(function(n){ n.classList.remove('active'); });
+  document.getElementById('sec-'+id).classList.add('active');
+  document.querySelector('[data-section="'+id+'"]').classList.add('active');
+  // Init lazy
+  if(id==='visualizer') initRackDemo();
+  if(id==='filters') initFilterDemo();
+  if(id==='audit') initAuditSim();
+  if(id==='states') initStatesDemo();
+}
+
+// ── Data ──
+var stateColors={delivered:'#2563eb',connected:'#16a34a',recycled:'#6b7280',recyclingfailed:'#ef4444',checkfailed:'#f97316',benchfailed:'#f59e0b',reserved:'#8b5cf6',blocked:'#d946ef',hacked:'#dc2626',recycling:'#78716c',discoveryfailed:'#fb923c',tocustomize:'#0ea5e9',toreinstall:'#06b6d4',tobench:'#14b8a6',ready:'#22c55e',installed:'#3b82f6',checkparis:'#a855f7'};
+var stateLabels={delivered:'Livré',connected:'Connecté',recycled:'Recyclé',recyclingfailed:'Recyclage échoué',checkfailed:'Check échoué',benchfailed:'Bench échoué',reserved:'Réservé (état)',blocked:'Bloqué (état)',hacked:'Hacké',recycling:'En recyclage',discoveryfailed:'Découverte échouée',tocustomize:'À customiser',toreinstall:'À réinstaller',tobench:'À benchmarker',ready:'Prêt',installed:'Installé',checkparis:'Check Paris'};
+
+var DEMO_RACKS = {
+  standard: {
+    title: 'G101A01 — TYPE_48U_STD (démo)',
+    servers: [
+      {u:1,h:2,name:'SRV001',state:'ready',    port:'1'},
+      {u:3,h:1,name:'SRV002',state:'installed', port:'3'},
+      {u:4,h:1,name:'SRV003',state:'delivered', port:'4'},
+      {u:7,h:2,name:'SRV004',state:'recycled',  port:'7'},
+      {u:10,h:1,name:'SRV005',state:'checkfailed',port:'10'},
+      {u:12,h:1,name:'SRV006',state:'tobench',  port:'12'},
+      {u:15,h:1,name:'SRV007',state:'ready',    port:'15'},
+      {u:18,h:1,name:'SRV008',state:'installed',port:'18'},
+      {u:22,h:2,name:'SRV009',state:'ready',    port:'22'},
+      {u:30,h:1,name:'SRV010',state:'benchfailed',port:'30'}
+    ],
+    blocked: [{u:5,label:'PDU'},{u:6,label:'PDU'},{u:48,label:'Patch'}]
+  },
+  dense: {
+    title: 'G202B05 — TYPE_48U_STD dense (démo)',
+    servers: (function(){var s=[];for(var i=1;i<=24;i++)s.push({u:i*2-1,h:2,name:'SRV'+String(100+i).padStart(3,'0'),state:['ready','installed','tobench','delivered','recycled'][i%5],port:String(i)});return s;})(),
+    blocked:[]
+  },
+  mixed: {
+    title: 'G303C10 — Mode Audit actif (démo)',
+    servers: [
+      {u:1,h:1,name:'SRV200',state:'ready',port:'1'},
+      {u:3,h:1,name:'SRV201',state:'installed',port:'3'},
+      {u:5,h:1,name:'SRV202',state:'delivered',port:'5'},
+      {u:8,h:1,name:'SRV203',state:'ready',port:'8',moved:true},
+      {u:12,h:1,name:'NEW-SRV-01',state:'',port:'',manual:true},
+      {u:15,h:1,name:'SRV204',state:'recycled',port:'15'},
+    ],
+    blocked:[{u:48,label:'Firewall'}],
+    auditStatus:'reviewed'
+  },
+  empty: {
+    title: 'G404D01 — Baie vide TYPE_48U_STD (démo)',
+    servers:[],
+    blocked:[]
+  }
+};
+
+var currentRack = 'standard';
+
+function initRackDemo(){
+  if(document.querySelector('#rackDemoGrid .rack-u')) return;
+  loadRackDemo('standard');
+}
+
+function loadRackDemo(type){
+  currentRack = type;
+  var rack = DEMO_RACKS[type];
+  document.getElementById('rackDemoTitle').textContent = rack.title;
+  renderDemoRack(rack);
+  renderServerList(rack);
+}
+
+function renderDemoRack(rack){
+  var grid = document.getElementById('rackDemoGrid');
+  grid.innerHTML = '';
+  var ROWS=16, COLS=3, TOTAL=48;
+
+  // Build occupancy map
+  var map = {};
+  (rack.blocked||[]).forEach(function(b){ for(var i=0;i<1;i++) map[b.u+i]={type:'blocked',label:b.label}; });
+  var srvMap = {};
+  rack.servers.forEach(function(s){
+    for(var i=0;i<s.h;i++){
+      if(i===0) srvMap[s.u]={...s, head:true};
+      else srvMap[s.u+i]={...s, head:false};
+    }
+  });
+
+  var occ=0,free=0,blk=0;
+  for(var col=0;col<COLS;col++){
+    for(var row=0;row<ROWS;row++){
+      var u = col*ROWS + row + 1;
+      if(u>TOTAL) break;
+      var cell = document.createElement('div');
+      var b = map[u], s = srvMap[u];
+      if(b){
+        cell.className='rack-u blocked';
+        cell.innerHTML='<span>U'+u+'</span><span class="u-badge">'+b.label+'</span>';
+        blk++;
+      } else if(s){
+        if(!s.head){cell.style.display='none'; occ++; continue;}
+        var cls = s.moved?'moved':s.manual?'manual':'occ';
+        cell.className='rack-u '+cls;
+        cell.style.height=(s.h*22+(s.h-1)*3)+'px';
+        var badge = s.moved?'<span class="u-badge badge-audit">↕</span>':s.manual?'<span class="u-badge badge-manual">?</span>':'';
+        var dot = s.state?'<span style="width:7px;height:7px;border-radius:50%;background:'+(stateColors[s.state]||'#6b7280')+';display:inline-block;margin-right:2px"></span>':'';
+        cell.innerHTML='<span>'+dot+s.name.slice(0,8)+'</span>'+badge;
+        cell.title='U'+u+' — '+s.name+' — '+((stateLabels[s.state])||'Manuel');
+        occ+=s.h;
+      } else {
+        cell.className='rack-u free';
+        cell.innerHTML='<span style="color:#374151">U'+String(u).padStart(2,'0')+'</span>';
+        free++;
+      }
+      grid.appendChild(cell);
+    }
+  }
+
+  var stats = document.getElementById('rackDemoStats');
+  var auditBadge = rack.auditStatus ? '<br><span style="margin-top:6px;display:inline-block" class="status-pill status-reviewed">🚧 En cours</span>' : '';
+  stats.innerHTML =
+    '<span style="color:#fca5a5">■</span> <b>'+occ+'</b> occupés &nbsp; ' +
+    '<span style="color:#4ade80">■</span> <b>'+free+'</b> libres &nbsp; ' +
+    '<span style="color:#fcd34d">■</span> <b>'+blk+'</b> bloqués' +
+    auditBadge;
+}
+
+function renderServerList(rack){
+  var list = document.getElementById('serverList');
+  list.innerHTML = '';
+  if(!rack.servers.length){ list.innerHTML='<div style="color:var(--muted);font-size:.8rem">Aucun serveur dans cette baie</div>'; return; }
+  rack.servers.forEach(function(s){
+    var row = document.createElement('div'); row.className='server-row';
+    var dot = s.state ? '<span class="srv-dot" style="background:'+(stateColors[s.state]||'#6b7280')+'"></span>' : '<span class="srv-dot" style="background:#92400e"></span>';
+    var stBadge = s.state ? '<span class="srv-state" style="background:'+(stateColors[s.state]||'#6b7280')+'">'+(stateLabels[s.state]||'?')+'</span>' : '<span class="srv-state" style="background:#78350f">Manuel</span>';
+    var moveBadge = s.moved ? ' <span style="font-size:.68rem;color:#93c5fd">↕ déplacé</span>' : '';
+    row.innerHTML = dot+'<span class="srv-name">'+s.name+'</span><span class="srv-port">P'+s.port+'</span>'+stBadge+moveBadge+'<span class="srv-u">U'+s.u+(s.h>1?'-'+s.h+'U':'')+'</span>';
+    list.appendChild(row);
+  });
+}
+
+// ── Filter demo ──
+var filterDemoState = { zone:'', sousZone:'' };
+var filterDemoData = {
+  zones: ['GRA','SBG','BHS','RBX','WAW','SGP','SYD'],
+  sousZones: { GRA:['GRA1','GRA3','GRA5','GRA7'], SBG:['SBG4','SBG5','SBG7'], BHS:['BHS1','BHS3','BHS5'] },
+  counts: { '':{ dcs:88, racks:3168, srvs:122252 }, 'GRA':{ dcs:12, racks:420, srvs:16800 }, 'SBG':{ dcs:8, racks:310, srvs:12400 }, 'BHS':{ dcs:6, racks:250, srvs:10000 } }
+};
+
+function initFilterDemo(){
+  if(document.querySelector('#zoneChips .filter-chip')) return;
+  var zc = document.getElementById('zoneChips');
+  filterDemoData.zones.forEach(function(z){
+    var chip = document.createElement('span'); chip.className='filter-chip'; chip.textContent=z;
+    chip.onclick = function(){
+      filterDemoState.zone = filterDemoState.zone===z ? '' : z;
+      filterDemoState.sousZone = '';
+      updateFilterDisplay();
+    };
+    zc.appendChild(chip);
+  });
+  updateFilterDisplay();
+}
+
+function updateFilterDisplay(){
+  document.querySelectorAll('#zoneChips .filter-chip').forEach(function(c){
+    c.classList.toggle('active', c.textContent===filterDemoState.zone);
+  });
+
+  var szc = document.getElementById('sousZoneChips');
+  var existingChips = szc.querySelectorAll('.filter-chip');
+  existingChips.forEach(function(c){c.remove();});
+  if(filterDemoState.zone && filterDemoData.sousZones[filterDemoState.zone]){
+    filterDemoData.sousZones[filterDemoState.zone].forEach(function(sz){
+      var chip = document.createElement('span'); chip.className='filter-chip'; chip.textContent=sz;
+      chip.onclick = function(){ filterDemoState.sousZone = filterDemoState.sousZone===sz?'':sz; updateFilterDisplay(); };
+      szc.appendChild(chip);
+    });
+  }
+  document.querySelectorAll('#sousZoneChips .filter-chip').forEach(function(c){
+    c.classList.toggle('active', c.textContent===filterDemoState.sousZone);
+  });
+
+  var c = filterDemoData.counts[filterDemoState.zone] || filterDemoData.counts[''];
+  var scope = filterDemoState.sousZone ? '📍 Sous-zone '+filterDemoState.sousZone :
+              filterDemoState.zone ? '🗺️ Zone '+filterDemoState.zone : '🌍 Monde entier';
+  document.getElementById('filterResult').innerHTML =
+    '<span style="color:var(--accent)">'+scope+'</span> — ';
+  document.getElementById('filterCount').textContent =
+    c.dcs+' Salles · '+c.racks+' Baies · '+c.srvs.toLocaleString('fr-FR')+' Serveurs';
+}
+
+// ── Audit sim ──
+var _auditSimServers = [
+  {u:1,name:'SRV-A',state:'ready'},
+  {u:3,name:'SRV-B',state:'installed'},
+  {u:5,name:'SRV-C',state:'ready'},
+  {u:7,name:'SRV-D',state:'delivered'},
+  {u:9,name:'SRV-E',state:'tobench'}
+];
+var _auditSimMoves = [];
+var _auditSimManual = [];
+var _auditSimStatus = 'pending';
+
+function initAuditSim(){
+  renderAuditSim();
+}
+
+function renderAuditSim(){
+  var el = document.getElementById('auditSimRack');
+  el.innerHTML = '';
+  var grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:3px;max-width:300px';
+
+  var allU = {};
+  _auditSimServers.forEach(function(s){ allU[s.u] = s; });
+  _auditSimMoves.forEach(function(m){ 
+    var s = Object.values(allU).find(function(x){ return x.name===m.name; });
+    if(s){ delete allU[s.u]; allU[m.to] = {...s, u:m.to, moved:true}; }
+  });
+  _auditSimManual.forEach(function(m){ allU[m.u] = {...m, manual:true}; });
+
+  for(var u=1;u<=10;u++){
+    var cell = document.createElement('div');
+    var s = allU[u];
+    if(s){
+      cell.className='rack-u '+(s.moved?'moved':s.manual?'manual':'occ');
+      var dot=s.state?'<span style="width:6px;height:6px;border-radius:50%;background:'+(stateColors[s.state]||'#78350f')+';display:inline-block;margin-right:3px"></span>':'';
+      var badge=s.moved?'↕':s.manual?'?':'';
+      cell.innerHTML=dot+s.name.slice(0,6)+(badge?'<span class="u-badge" style="margin-left:4px">'+badge+'</span>':'');
+    } else {
+      cell.className='rack-u free';
+      cell.innerHTML='<span style="color:#374151;font-size:.6rem">U'+u+'</span>';
+    }
+    grid.appendChild(cell);
+  }
+
+  var badge = _auditSimStatus==='pending'?'<span class="status-pill status-pending" style="font-size:.72rem">☐ À vérifier</span>':
+              _auditSimStatus==='reviewed'?'<span class="status-pill status-reviewed" style="font-size:.72rem">🚧 En cours</span>':
+              '<span class="status-pill status-validated" style="font-size:.72rem">✅ Validé</span>';
+  el.appendChild(grid);
+  var statusDiv = document.createElement('div');
+  statusDiv.style.marginTop='8px';
+  statusDiv.innerHTML = badge;
+  el.appendChild(statusDiv);
+}
+
+var _simMoveCounter = 0;
+function simAuditAction(action){
+  var log = document.getElementById('auditSimLog');
+  if(action==='move'){
+    var pairs = [{from:'SRV-A',fromU:1,to:2},{from:'SRV-C',fromU:5,to:8},{from:'SRV-B',fromU:3,to:4}];
+    var p = pairs[_simMoveCounter % pairs.length]; _simMoveCounter++;
+    _auditSimMoves = _auditSimMoves.filter(function(m){return m.name!==p.from;});
+    _auditSimMoves.push({name:p.from, to:p.to});
+    _auditSimStatus = 'reviewed';
+    log.innerHTML = '↕ <b>'+p.from+'</b> déplacé vers U'+p.to+' — statut → 🚧 En cours';
+  } else if(action==='manual'){
+    var freeUs = [2,4,6,8,10].filter(function(u){ return !_auditSimMoves.some(function(m){return m.to===u;}) && !_auditSimManual.some(function(m){return m.u===u;}); });
+    if(freeUs.length){
+      var u = freeUs[0];
+      _auditSimManual.push({u:u, name:'MAN-'+String(u).padStart(3,'0'), state:''});
+      _auditSimStatus = 'reviewed';
+      log.innerHTML = '➕ Serveur manuel <b>MAN-'+String(u).padStart(3,'0')+'</b> ajouté en U'+u;
+    } else { log.innerHTML = '⚠️ Aucun U libre disponible'; }
+  } else if(action==='validate'){
+    _auditSimStatus = 'validated';
+    log.innerHTML = '✅ Baie marquée comme <b>Validée</b>';
+  } else if(action==='reset'){
+    _auditSimMoves = []; _auditSimManual = []; _auditSimStatus = 'pending';
+    _simMoveCounter = 0;
+    log.innerHTML = '↺ Toutes les corrections réinitialisées';
+  }
+  renderAuditSim();
+}
+
+// ── States demo ──
+function initStatesDemo(){
+  if(document.querySelector('#stateGrid .stat-card')) return;
+  var grid = document.getElementById('stateGrid');
+  Object.keys(stateLabels).forEach(function(key){
+    var card = document.createElement('div'); card.className='stat-card';
+    card.style.borderLeftColor=stateColors[key]||'#6b7280';
+    card.style.borderLeftWidth='3px';
+    card.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="width:10px;height:10px;border-radius:50%;background:'+(stateColors[key]||'#6b7280')+';display:inline-block"></span><span style="font-size:.82rem;font-weight:600">'+key+'</span></div><div class="stat-label">'+stateLabels[key]+'</div>';
+    grid.appendChild(card);
+  });
+
+  var chips = document.getElementById('stateFilterChips');
+  var states = ['','ready','installed','delivered','recycled','tobench'];
+  states.forEach(function(s){
+    var chip = document.createElement('span'); chip.className='filter-chip'+(s===''?' active':'');
+    chip.textContent = s==='' ? '🌐 Tous' : '● '+stateLabels[s];
+    if(s) chip.style.borderLeftColor = stateColors[s]||'';
+    chip.onclick = function(){
+      document.querySelectorAll('#stateFilterChips .filter-chip').forEach(function(c){c.classList.remove('active');});
+      chip.classList.add('active');
+      renderStateFilteredList(s);
+    };
+    chips.appendChild(chip);
+  });
+  renderStateFilteredList('');
+}
+
+var _stateServers = [
+  {name:'SRV001',port:'1',u:1, state:'ready'},
+  {name:'SRV002',port:'2',u:2, state:'installed'},
+  {name:'SRV003',port:'3',u:3, state:'delivered'},
+  {name:'SRV004',port:'4',u:4, state:'tobench'},
+  {name:'SRV005',port:'5',u:5, state:'recycled'},
+  {name:'SRV006',port:'6',u:6, state:'checkfailed'},
+  {name:'SRV007',port:'7',u:7, state:'benchfailed'},
+  {name:'SRV008',port:'8',u:8, state:'ready'},
+  {name:'SRV009',port:'9',u:9, state:'installed'},
+  {name:'SRV010',port:'10',u:10,state:'recyclingfailed'}
+];
+
+function renderStateFilteredList(filterState){
+  var list = document.getElementById('stateDemoList');
+  list.innerHTML = '';
+  var filtered = filterState ? _stateServers.filter(function(s){return s.state===filterState;}) : _stateServers;
+  filtered.forEach(function(s){
+    var row = document.createElement('div'); row.className='server-row';
+    row.style.opacity = (filterState && s.state!==filterState) ? '0.3' : '1';
+    row.innerHTML = '<span class="srv-dot" style="background:'+(stateColors[s.state]||'#6b7280')+'"></span>'+
+      '<span class="srv-name">'+s.name+'</span>'+
+      '<span class="srv-port">P'+s.port+'</span>'+
+      '<span class="srv-state" style="background:'+(stateColors[s.state]||'#6b7280')+'">'+(stateLabels[s.state]||'?')+'</span>'+
+      '<span class="srv-u">U'+s.u+'</span>';
+    list.appendChild(row);
+  });
+  if(!filtered.length) list.innerHTML='<div style="color:var(--muted);font-size:.8rem;padding:8px">Aucun serveur avec cet état</div>';
+}
+
+// Init overview (already active)
+document.addEventListener('DOMContentLoaded', function(){});
+</script>
+</body>
+</html>

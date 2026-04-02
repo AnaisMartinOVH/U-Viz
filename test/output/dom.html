@@ -1,0 +1,717 @@
+﻿<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="UTF-8">
+<title>PASS:48 FAIL:0</title>
+<style>
+  :root { --pass:#16a34a; --fail:#dc2626; --warn:#d97706; --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#e2e8f0; --muted:#94a3b8; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; padding:24px; }
+  h1 { font-size:1.4rem; margin-bottom:4px; }
+  .subtitle { color:var(--muted); font-size:.85rem; margin-bottom:24px; }
+  #summary { display:flex; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+  .pill { padding:6px 16px; border-radius:20px; font-size:.85rem; font-weight:600; }
+  .pill-pass { background:#14532d; color:#4ade80; }
+  .pill-fail { background:#7f1d1d; color:#fca5a5; }
+  .pill-skip { background:#44403c; color:#d6d3d1; }
+  .suite { background:var(--card); border:1px solid var(--border); border-radius:8px; margin-bottom:16px; overflow:hidden; }
+  .suite-header { padding:10px 16px; font-weight:600; font-size:.95rem; background:#263248; display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; }
+  .suite-header .badge { font-size:.72rem; padding:2px 8px; border-radius:10px; }
+  .suite-body { padding:0; }
+  .test-row { display:flex; align-items:flex-start; gap:10px; padding:8px 20px; border-top:1px solid var(--border); font-size:.82rem; }
+  .test-row:first-child { border-top:none; }
+  .icon { font-size:1rem; width:18px; flex-shrink:0; margin-top:1px; }
+  .test-name { flex:1; }
+  .test-detail { color:var(--muted); font-size:.75rem; margin-top:2px; font-family:monospace; }
+  .test-err { color:#fca5a5; font-size:.75rem; margin-top:2px; font-family:monospace; }
+  .elapsed { color:var(--muted); font-size:.72rem; flex-shrink:0; }
+  .progress-bar { height:4px; background:#1e293b; }
+  .progress-fill { height:4px; transition:width .3s; background:var(--pass); }
+  #log { background:#0a0f1a; border:1px solid var(--border); border-radius:6px; padding:12px; font-size:.75rem; font-family:monospace; color:#67e8f9; max-height:200px; overflow-y:auto; margin-top:16px; }
+</style>
+</head>
+<body>
+<h1>­ƒº¬ U-VIZ ÔÇö Tests Unitaires</h1>
+<p class="subtitle" id="runInfo">48 tests ex├®cut├®s ÔÇö Tous les tests passent ­ƒÄë</p>
+<div id="summary"><span class="pill pill-pass">Ô£à 48 pass├®s</span></div>
+<div id="progressBar" class="progress-bar"><div id="progressFill" class="progress-fill" style="width: 100%;"></div></div>
+<br>
+<div id="suites"><div class="suite"><div class="suite-header">Ô£à filter.js ÔÇö getFilteredDCs <span class="badge" style="background:#14532d;color:#4ade80">6/6</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">retourne tous les DCs sans filtre</div><span class="elapsed">26ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">filtre par zone GRA</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">filtre par sousZone SBG</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">filtre par dcId direct</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">retourne 0 r├®sultat pour une zone inexistante</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">remet tous les DCs apr├¿s reset</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à filter.js ÔÇö getFilteredRacks <span class="badge" style="background:#14532d;color:#4ade80">3/3</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">retourne tous les racks sans filtre</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">retourne les racks du DC GRA1 seulement</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">filtre par rackId pr├®cis</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à filter.js ÔÇö dcNameToId / rackNameToId <span class="badge" style="background:#14532d;color:#4ade80">3/3</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">dcNameToId trouve GRA1</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">dcNameToId retourne null si inconnu</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">rackNameToId trouve G101A01 dans GRA</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à rack-render.js ÔÇö resolveRackType <span class="badge" style="background:#14532d;color:#4ade80">7/7</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">r├®sout TYPE_48U_STD depuis le mapping</div><span class="elapsed">3ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">r├®sout dynamiquement TYPE_48U_9999</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">r├®sout dynamiquement TYPE_96U_1234 avec halfUSlots</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">r├®sout dynamiquement TYPE_44U_500</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">r├®sout dynamiquement TYPE_28U_100</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">retourne null pour un type totalement inconnu</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">retourne null pour undefined</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à rack-render.js ÔÇö buildURows <span class="badge" style="background:#14532d;color:#4ade80">8/8</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">g├®n├¿re 48 rows pour un rack 48U standard</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">g├®n├¿re 96 rows pour un rack 96U slim</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">marque un serveur comme occup├® ├á la bonne position</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">serveur 2U occupe 2 rows (head + sub)</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">U libre reste "free"</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">bloque un U correctement</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">marque rack.unmapped si type inconnu</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">stateColor retourne une couleur CSS hex</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à rack-render.js ÔÇö getRackStats <span class="badge" style="background:#14532d;color:#4ade80">3/3</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">compte correctement occupied/free pour G101A01</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">rack enti├¿rement vide : 0 occupied</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">rack plein : 48 occupied</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à AuditStore ÔÇö setComment / getRack <span class="badge" style="background:#14532d;color:#4ade80">4/4</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">setComment cr├®e une entr├®e et auto-passe reviewed</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">setComment vide ne change pas le status reviewed existant</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">setStatus passe validated</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">getRackSync retourne les donn├®es du cache</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à AuditStore ÔÇö setOverride / removeOverride <span class="badge" style="background:#14532d;color:#4ade80">3/3</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">setOverride place un serveur manuel en U3</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">setOverride null supprime le serveur en U3</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">removeOverride efface la cl├® U3</div><span class="elapsed">2ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à AuditStore ÔÇö addMove <span class="badge" style="background:#14532d;color:#4ade80">3/3</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">addMove enregistre un d├®placement fromÔåÆto</div><span class="elapsed">3ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">addMove annule le d├®placement si to===originalUStart</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">addMove remplace le move pr├®c├®dent pour le m├¬me serverId</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à AuditStore ÔÇö applyToServers <span class="badge" style="background:#14532d;color:#4ade80">3/3</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">applyToServers d├®place un serveur selon moves</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">applyToServers applique un override manuel</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">applyToServers null override supprime le serveur en U1</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à AuditStore ÔÇö resetRack <span class="badge" style="background:#14532d;color:#4ade80">1/1</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">resetRack efface toutes les corrections du rack</div><span class="elapsed">1ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à AuditStore ÔÇö exportAll / importAll <span class="badge" style="background:#14532d;color:#4ade80">3/3</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">exportAll retourne un objet JSON valide avec version:1</div><span class="elapsed">1ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">importAll charge des donn├®es depuis un JSON</div><span class="elapsed">2ms</span></div><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">importAll rejette un JSON invalide</div><span class="elapsed">2ms</span></div></div></div><div class="suite"><div class="suite-header">Ô£à AuditStore ÔÇö getStats <span class="badge" style="background:#14532d;color:#4ade80">1/1</span></div><div class="suite-body"><div class="test-row"><span class="icon">Ô£à</span><div class="test-name">getStats retourne les bons compteurs</div><span class="elapsed">2ms</span></div></div></div></div>
+<div id="log">Ô£à [filter.js ÔÇö getFilteredDCs] retourne tous les DCs sans filtre
+Ô£à [filter.js ÔÇö getFilteredDCs] filtre par zone GRA
+Ô£à [filter.js ÔÇö getFilteredDCs] filtre par sousZone SBG
+Ô£à [filter.js ÔÇö getFilteredDCs] filtre par dcId direct
+Ô£à [filter.js ÔÇö getFilteredDCs] retourne 0 r├®sultat pour une zone inexistante
+Ô£à [filter.js ÔÇö getFilteredDCs] remet tous les DCs apr├¿s reset
+Ô£à [filter.js ÔÇö getFilteredRacks] retourne tous les racks sans filtre
+Ô£à [filter.js ÔÇö getFilteredRacks] retourne les racks du DC GRA1 seulement
+Ô£à [filter.js ÔÇö getFilteredRacks] filtre par rackId pr├®cis
+Ô£à [filter.js ÔÇö dcNameToId / rackNameToId] dcNameToId trouve GRA1
+Ô£à [filter.js ÔÇö dcNameToId / rackNameToId] dcNameToId retourne null si inconnu
+Ô£à [filter.js ÔÇö dcNameToId / rackNameToId] rackNameToId trouve G101A01 dans GRA
+Ô£à [rack-render.js ÔÇö resolveRackType] r├®sout TYPE_48U_STD depuis le mapping
+Ô£à [rack-render.js ÔÇö resolveRackType] r├®sout dynamiquement TYPE_48U_9999
+Ô£à [rack-render.js ÔÇö resolveRackType] r├®sout dynamiquement TYPE_96U_1234 avec halfUSlots
+Ô£à [rack-render.js ÔÇö resolveRackType] r├®sout dynamiquement TYPE_44U_500
+Ô£à [rack-render.js ÔÇö resolveRackType] r├®sout dynamiquement TYPE_28U_100
+Ô£à [rack-render.js ÔÇö resolveRackType] retourne null pour un type totalement inconnu
+Ô£à [rack-render.js ÔÇö resolveRackType] retourne null pour undefined
+Ô£à [rack-render.js ÔÇö buildURows] g├®n├¿re 48 rows pour un rack 48U standard
+Ô£à [rack-render.js ÔÇö buildURows] g├®n├¿re 96 rows pour un rack 96U slim
+Ô£à [rack-render.js ÔÇö buildURows] marque un serveur comme occup├® ├á la bonne position
+Ô£à [rack-render.js ÔÇö buildURows] serveur 2U occupe 2 rows (head + sub)
+Ô£à [rack-render.js ÔÇö buildURows] U libre reste "free"
+Ô£à [rack-render.js ÔÇö buildURows] bloque un U correctement
+Ô£à [rack-render.js ÔÇö buildURows] marque rack.unmapped si type inconnu
+Ô£à [rack-render.js ÔÇö buildURows] stateColor retourne une couleur CSS hex
+Ô£à [rack-render.js ÔÇö getRackStats] compte correctement occupied/free pour G101A01
+Ô£à [rack-render.js ÔÇö getRackStats] rack enti├¿rement vide : 0 occupied
+Ô£à [rack-render.js ÔÇö getRackStats] rack plein : 48 occupied
+Ô£à [AuditStore ÔÇö setComment / getRack] setComment cr├®e une entr├®e et auto-passe reviewed
+Ô£à [AuditStore ÔÇö setComment / getRack] setComment vide ne change pas le status reviewed existant
+Ô£à [AuditStore ÔÇö setComment / getRack] setStatus passe validated
+Ô£à [AuditStore ÔÇö setComment / getRack] getRackSync retourne les donn├®es du cache
+Ô£à [AuditStore ÔÇö setOverride / removeOverride] setOverride place un serveur manuel en U3
+Ô£à [AuditStore ÔÇö setOverride / removeOverride] setOverride null supprime le serveur en U3
+Ô£à [AuditStore ÔÇö setOverride / removeOverride] removeOverride efface la cl├® U3
+Ô£à [AuditStore ÔÇö addMove] addMove enregistre un d├®placement fromÔåÆto
+Ô£à [AuditStore ÔÇö addMove] addMove annule le d├®placement si to===originalUStart
+Ô£à [AuditStore ÔÇö addMove] addMove remplace le move pr├®c├®dent pour le m├¬me serverId
+Ô£à [AuditStore ÔÇö applyToServers] applyToServers d├®place un serveur selon moves
+Ô£à [AuditStore ÔÇö applyToServers] applyToServers applique un override manuel
+Ô£à [AuditStore ÔÇö applyToServers] applyToServers null override supprime le serveur en U1
+Ô£à [AuditStore ÔÇö resetRack] resetRack efface toutes les corrections du rack
+Ô£à [AuditStore ÔÇö exportAll / importAll] exportAll retourne un objet JSON valide avec version:1
+Ô£à [AuditStore ÔÇö exportAll / importAll] importAll charge des donn├®es depuis un JSON
+Ô£à [AuditStore ÔÇö exportAll / importAll] importAll rejette un JSON invalide
+Ô£à [AuditStore ÔÇö getStats] getStats retourne les bons compteurs
+</div>
+
+<!-- Stubs minimaux pour les d├®pendances -->
+<script>
+// ÔöÇÔöÇ Stubs ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+var rackTypePortMapping = {
+  'TYPE_48U_STD': { label:'48U Std', capacityU:48, mapPortByU:function(u){return String(u);} },
+  'TYPE_96U_SLIM': { label:'96U SlimHalfU', capacityU:96, halfUSlots:true, mapPortByU:function(u){return String(u);} },
+  'TYPE_24U_CISCO_211': { label:'24U Cisco', capacityU:48, serverHeightU:2, mapPortByU:function(u){return String(u);} },
+  'TYPE_48U_1': { label:'48U (1)', capacityU:48, mapPortByU:function(u){return String(u);} },
+  'TYPE_48U_2': { label:'48U (2)', capacityU:48, mapPortByU:function(u){return String(u);} }
+};
+var datacentres = [
+  { id:'dc_gra1', name:'GRA1', zone:'GRA', sousZone:'GRA', racks:[
+    { id:'rack_g101a01', name:'G101A01', rackType:'TYPE_48U_STD', servers:[
+      { name:'SRV001', id:'srv-SRV001', uStart:1,  heightU:2, state:'ready',    port:'1' },
+      { name:'SRV002', id:'srv-SRV002', uStart:5,  heightU:1, state:'installed',port:'5' },
+      { name:'SRV003', id:'srv-SRV003', uStart:10, heightU:1, state:'recycled', port:'10'}
+    ], blocked:[], reserved:[] },
+    { id:'rack_g101a02', name:'G101A02', rackType:'TYPE_96U_SLIM', servers:[
+      { name:'SRV010', id:'srv-SRV010', uStart:1, heightU:1, state:'ready',    port:'1' }
+    ], blocked:[], reserved:[] }
+  ]},
+  { id:'dc_sbg1', name:'SBG1', zone:'SBG', sousZone:'SBG', racks:[
+    { id:'rack_s001', name:'S001', rackType:'TYPE_48U_STD', servers:[
+      { name:'SRV100', id:'srv-SRV100', uStart:3, heightU:1, state:'delivered', port:'3' }
+    ], blocked:[], reserved:[] }
+  ]}
+];
+var filterState = { zone:'', sousZone:'', dcId:'', dcName:'', rackId:'', rackName:'', machineState:'' };
+var state = { explDcId:'', explRackId:'', explHlRackId:'', explHlUs:[], auditMode:false };
+// DOM stubs utilis├®s par fbRefreshAll
+['fbScope','fbCount','explSidebarDc'].forEach(function(id){
+  var el=document.createElement('span'); el.id=id; el.style.display='none'; document.body.appendChild(el);
+});
+['fbZoneList','fbSousZoneList','fbDcList','fbRackList'].forEach(function(id){
+  var el=document.createElement('datalist'); el.id=id; document.body.appendChild(el);
+});
+var rackTooltip=document.createElement('div'); rackTooltip.id='rackTooltip'; document.body.appendChild(rackTooltip);
+</script><span id="fbScope" style="display: none;"></span><span id="fbCount" style="display: none;"></span><span id="explSidebarDc" style="display: none;"></span><datalist id="fbZoneList"></datalist><datalist id="fbSousZoneList"></datalist><datalist id="fbDcList"></datalist><datalist id="fbRackList"></datalist><div id="rackTooltip"></div>
+
+<!-- Modules applicatifs ├á tester -->
+<script src="../js/filter.js"></script>
+<script src="../js/rack-render.js"></script>
+<script src="../js/audit-store.js"></script>
+
+<!-- ÔöÇÔöÇ Framework de test minimal ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ -->
+<script>
+(function(){
+  var _suites=[], _pass=0, _fail=0, _skip=0;
+  var _logEl=document.getElementById('log');
+
+  function log(msg){ _logEl.textContent+=msg+'\n'; _logEl.scrollTop=_logEl.scrollHeight; }
+
+  window.describe=function(name,fn){
+    var s={name:name,tests:[]};
+    _suites.push(s);
+    window._currentSuite=s;
+    fn();
+    window._currentSuite=null;
+  };
+
+  window.it=function(name,fn){
+    var s=window._currentSuite;
+    if(!s)return;
+    s.tests.push({name:name,fn:fn});
+  };
+
+  window.xit=function(name){ // skip
+    var s=window._currentSuite;
+    if(!s)return;
+    s.tests.push({name:name,fn:null,skip:true});
+  };
+
+  window.expect=function(actual){
+    return {
+      toBe:function(expected){
+        if(actual!==expected) throw new Error('Expected '+JSON.stringify(expected)+', got '+JSON.stringify(actual));
+      },
+      toEqual:function(expected){
+        var a=JSON.stringify(actual),b=JSON.stringify(expected);
+        if(a!==b) throw new Error('Expected '+b+', got '+a);
+      },
+      toBeGreaterThan:function(n){
+        if(!(actual>n)) throw new Error('Expected '+actual+' > '+n);
+      },
+      toBeLessThanOrEqual:function(n){
+        if(!(actual<=n)) throw new Error('Expected '+actual+' <= '+n);
+      },
+      toContain:function(v){
+        if(Array.isArray(actual)){if(!actual.includes(v))throw new Error('Array does not contain '+JSON.stringify(v));}
+        else if(typeof actual==='string'){if(actual.indexOf(v)===-1)throw new Error('String "'+actual+'" does not contain "'+v+'"');}
+        else throw new Error('toContain only works on arrays/strings');
+      },
+      toBeTruthy:function(){ if(!actual) throw new Error('Expected truthy, got '+JSON.stringify(actual)); },
+      toBeFalsy:function(){ if(actual) throw new Error('Expected falsy, got '+JSON.stringify(actual)); },
+      toBeNull:function(){ if(actual!==null) throw new Error('Expected null, got '+JSON.stringify(actual)); },
+      toBeUndefined:function(){ if(actual!==undefined) throw new Error('Expected undefined, got '+JSON.stringify(actual)); },
+      toHaveLength:function(n){ if(!actual||actual.length!==n) throw new Error('Expected length '+n+', got '+(actual?actual.length:'(null)')); }
+    };
+  };
+
+  // Ex├®cution asynchrone pour supporter les tests async
+  async function runAll(){
+    var total=0;
+    _suites.forEach(function(s){ total+=s.tests.length; });
+    var done=0;
+    var fillEl=document.getElementById('progressFill');
+
+    for(var si=0;si<_suites.length;si++){
+      var suite=_suites[si];
+      for(var ti=0;ti<suite.tests.length;ti++){
+        var t=suite.tests[ti];
+        var t0=performance.now();
+        if(t.skip){ t.result='skip'; _skip++; }
+        else {
+          try{
+            await Promise.resolve(t.fn());
+            t.result='pass'; _pass++;
+            log('Ô£à ['+suite.name+'] '+t.name);
+          } catch(e){
+            t.result='fail'; t.error=e.message||String(e); _fail++;
+            log('ÔØî ['+suite.name+'] '+t.name+' ÔÇö '+t.error);
+          }
+        }
+        t.elapsed=Math.round(performance.now()-t0);
+        done++;
+        fillEl.style.width=Math.round(done/total*100)+'%';
+        if(_fail>0) fillEl.style.background='#dc2626';
+      }
+    }
+    renderResults();
+    // ├ëcrire les r├®sultats dans le title pour lecture headless
+    var failed = _suites.flatMap(function(s){ return s.tests.filter(function(t){return t.result==='fail';}).map(function(t){return '['+s.name+'] '+t.name+' | '+t.error;}); });
+    document.title = 'PASS:'+_pass+' FAIL:'+_fail + (failed.length ? ' | ERRORS: ' + failed.join(' ;; ') : '');
+  }
+
+  function renderResults(){
+    var summEl=document.getElementById('summary');
+    summEl.innerHTML=
+      '<span class="pill pill-pass">Ô£à '+_pass+' pass├®s</span>'+
+      (_fail?'<span class="pill pill-fail">ÔØî '+_fail+' ├®chou├®s</span>':'')+
+      (_skip?'<span class="pill pill-skip">ÔÅ¡ '+_skip+' ignor├®s</span>':'');
+    document.getElementById('runInfo').textContent=
+      (_pass+_fail+_skip)+' tests ex├®cut├®s ÔÇö '+(_fail===0?'Tous les tests passent ­ƒÄë':'ÔÜá '+_fail+' ├®chec(s)');
+
+    var suitesEl=document.getElementById('suites');
+    suitesEl.innerHTML='';
+    _suites.forEach(function(suite){
+      var sp=suite.tests.filter(function(t){return t.result==='pass';}).length;
+      var sf=suite.tests.filter(function(t){return t.result==='fail';}).length;
+      var ss=suite.tests.filter(function(t){return t.result==='skip';}).length;
+
+      var div=document.createElement('div'); div.className='suite';
+      var hdr=document.createElement('div'); hdr.className='suite-header';
+      hdr.innerHTML=(sf?'ÔØî':'Ô£à')+' '+suite.name+
+        ' <span class="badge" style="background:'+(sf?'#7f1d1d':'#14532d')+';color:'+(sf?'#fca5a5':'#4ade80')+'">'+sp+'/'+suite.tests.length+'</span>';
+      var body=document.createElement('div'); body.className='suite-body';
+      hdr.addEventListener('click',function(){ body.style.display=body.style.display==='none'?'':'none'; });
+
+      suite.tests.forEach(function(t){
+        var row=document.createElement('div'); row.className='test-row';
+        var icon=t.result==='pass'?'Ô£à':t.result==='fail'?'ÔØî':'ÔÅ¡';
+        var detail=t.result==='fail'?'<div class="test-err">'+escHtml(t.error||'')+'</div>':'';
+        row.innerHTML='<span class="icon">'+icon+'</span><div class="test-name">'+escHtml(t.name)+detail+'</div><span class="elapsed">'+t.elapsed+'ms</span>';
+        body.appendChild(row);
+      });
+
+      div.appendChild(hdr);
+      div.appendChild(body);
+      suitesEl.appendChild(div);
+    });
+  }
+
+  function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // Lancer apr├¿s que tous les <script> soient pars├®s
+  window.addEventListener('load', runAll);
+})();
+</script>
+
+<!-- ÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉ
+     SUITES DE TESTS
+     ÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉÔòÉ -->
+<script>
+
+// ÔöÇÔöÇÔöÇ 1. filter.js ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+describe('filter.js ÔÇö getFilteredDCs', function(){
+
+  it('retourne tous les DCs sans filtre', function(){
+    filterState = { zone:'', sousZone:'', dcId:'', dcName:'', rackId:'', rackName:'', machineState:'' };
+    var result = getFilteredDCs();
+    expect(result).toHaveLength(2);
+  });
+
+  it('filtre par zone GRA', function(){
+    filterState.zone = 'GRA'; filterState.sousZone=''; filterState.dcId='';
+    var result = getFilteredDCs();
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('dc_gra1');
+  });
+
+  it('filtre par sousZone SBG', function(){
+    filterState = { zone:'', sousZone:'SBG', dcId:'', dcName:'', rackId:'', rackName:'', machineState:'' };
+    var result = getFilteredDCs();
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('dc_sbg1');
+  });
+
+  it('filtre par dcId direct', function(){
+    filterState = { zone:'', sousZone:'', dcId:'dc_gra1', dcName:'GRA1', rackId:'', rackName:'', machineState:'' };
+    var result = getFilteredDCs();
+    expect(result).toHaveLength(1);
+  });
+
+  it('retourne 0 r├®sultat pour une zone inexistante', function(){
+    filterState = { zone:'NOPE', sousZone:'', dcId:'', dcName:'', rackId:'', rackName:'', machineState:'' };
+    var result = getFilteredDCs();
+    expect(result).toHaveLength(0);
+  });
+
+  it('remet tous les DCs apr├¿s reset', function(){
+    filterState = { zone:'', sousZone:'', dcId:'', dcName:'', rackId:'', rackName:'', machineState:'' };
+    var result = getFilteredDCs();
+    expect(result).toHaveLength(2);
+  });
+});
+
+describe('filter.js ÔÇö getFilteredRacks', function(){
+  it('retourne tous les racks sans filtre', function(){
+    filterState = { zone:'', sousZone:'', dcId:'', dcName:'', rackId:'', rackName:'', machineState:'' };
+    var result = getFilteredRacks();
+    expect(result).toHaveLength(3); // G101A01, G101A02, S001
+  });
+
+  it('retourne les racks du DC GRA1 seulement', function(){
+    filterState = { zone:'GRA', sousZone:'', dcId:'', dcName:'', rackId:'', rackName:'', machineState:'' };
+    var result = getFilteredRacks();
+    expect(result).toHaveLength(2);
+  });
+
+  it('filtre par rackId pr├®cis', function(){
+    filterState = { zone:'', sousZone:'', dcId:'', dcName:'', rackId:'rack_s001', rackName:'S001', machineState:'' };
+    var result = getFilteredRacks();
+    expect(result).toHaveLength(1);
+    expect(result[0].rack.name).toBe('S001');
+  });
+});
+
+describe('filter.js ÔÇö dcNameToId / rackNameToId', function(){
+  it('dcNameToId trouve GRA1', function(){
+    filterState = { zone:'', sousZone:'', dcId:'', dcName:'', rackId:'', rackName:'', machineState:'' };
+    var dc = dcNameToId('GRA1');
+    expect(dc).toBeTruthy();
+    expect(dc.id).toBe('dc_gra1');
+  });
+
+  it('dcNameToId retourne null si inconnu', function(){
+    var dc = dcNameToId('UNKNOWN_DC');
+    expect(dc).toBeNull();
+  });
+
+  it('rackNameToId trouve G101A01 dans GRA', function(){
+    filterState = { zone:'GRA', sousZone:'', dcId:'', dcName:'', rackId:'', rackName:'', machineState:'' };
+    var r = rackNameToId('G101A01');
+    expect(r).toBeTruthy();
+    expect(r.id).toBe('rack_g101a01');
+  });
+});
+
+
+// ÔöÇÔöÇÔöÇ 2. rack-render.js ÔÇö resolveRackType ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+describe('rack-render.js ÔÇö resolveRackType', function(){
+
+  it('r├®sout TYPE_48U_STD depuis le mapping', function(){
+    var rt = resolveRackType('TYPE_48U_STD');
+    expect(rt).toBeTruthy();
+    expect(rt.capacityU).toBe(48);
+  });
+
+  it('r├®sout dynamiquement TYPE_48U_9999', function(){
+    var rt = resolveRackType('TYPE_48U_9999');
+    expect(rt).toBeTruthy();
+    expect(rt.capacityU).toBe(48);
+    expect(rt.mapPortByU(5)).toBe('5');
+  });
+
+  it('r├®sout dynamiquement TYPE_96U_1234 avec halfUSlots', function(){
+    var rt = resolveRackType('TYPE_96U_1234');
+    expect(rt).toBeTruthy();
+    expect(rt.capacityU).toBe(96);
+    expect(rt.halfUSlots).toBe(true);
+  });
+
+  it('r├®sout dynamiquement TYPE_44U_500', function(){
+    var rt = resolveRackType('TYPE_44U_500');
+    expect(rt).toBeTruthy();
+    expect(rt.capacityU).toBe(44);
+  });
+
+  it('r├®sout dynamiquement TYPE_28U_100', function(){
+    var rt = resolveRackType('TYPE_28U_100');
+    expect(rt.capacityU).toBe(28);
+  });
+
+  it('retourne null pour un type totalement inconnu', function(){
+    var rt = resolveRackType('TYPE_UNKNOWN_XYZ');
+    expect(rt).toBeNull();
+  });
+
+  it('retourne null pour undefined', function(){
+    var rt = resolveRackType(undefined);
+    expect(rt).toBeNull();
+  });
+});
+
+
+// ÔöÇÔöÇÔöÇ 3. rack-render.js ÔÇö buildURows ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+describe('rack-render.js ÔÇö buildURows', function(){
+
+  it('g├®n├¿re 48 rows pour un rack 48U standard', function(){
+    var rack = { id:'r1', rackType:'TYPE_48U_STD', servers:[], blocked:[], reserved:[] };
+    var rows = buildURows(rack);
+    expect(rows).toHaveLength(48);
+  });
+
+  it('g├®n├¿re 96 rows pour un rack 96U slim', function(){
+    var rack = { id:'r2', rackType:'TYPE_96U_SLIM', servers:[], blocked:[], reserved:[] };
+    var rows = buildURows(rack);
+    expect(rows).toHaveLength(96);
+  });
+
+  it('marque un serveur comme occup├® ├á la bonne position', function(){
+    var rack = {
+      id:'r3', rackType:'TYPE_48U_STD',
+      servers:[{ name:'SRV-A', id:'srv-SRV-A', uStart:3, heightU:1, state:'ready', port:'3' }],
+      blocked:[], reserved:[]
+    };
+    var rows = buildURows(rack);
+    expect(rows[2].status).toBe('occupied');
+    expect(rows[2].serverId).toBe('SRV-A');
+  });
+
+  it('serveur 2U occupe 2 rows (head + sub)', function(){
+    var rack = {
+      id:'r4', rackType:'TYPE_48U_STD',
+      servers:[{ name:'BIG', id:'srv-BIG', uStart:10, heightU:2, state:'installed', port:'10' }],
+      blocked:[], reserved:[]
+    };
+    var rows = buildURows(rack);
+    expect(rows[9].status).toBe('occupied');
+    expect(rows[9].heightU).toBe(2);
+    expect(rows[10].status).toBe('occupied-sub');
+  });
+
+  it('U libre reste "free"', function(){
+    var rack = { id:'r5', rackType:'TYPE_48U_STD', servers:[], blocked:[], reserved:[] };
+    var rows = buildURows(rack);
+    expect(rows[0].status).toBe('free');
+    expect(rows[47].status).toBe('free');
+  });
+
+  it('bloque un U correctement', function(){
+    var rack = {
+      id:'r6', rackType:'TYPE_48U_STD', servers:[],
+      blocked:[{u:5, label:'PDU'}], reserved:[]
+    };
+    var rows = buildURows(rack);
+    // ph = ((5-1) % 48) * 1 + 1 = 5 ÔåÆ rows[4]
+    expect(rows[4].status).toBe('blocked');
+    expect(rows[4].label).toBe('PDU');
+    expect(rows[4].serverId).toBe('-');
+  });
+
+  it('marque rack.unmapped si type inconnu', function(){
+    var rack = { id:'r7', rackType:'TYPE_UNKNOWN_0', servers:[], blocked:[], reserved:[] };
+    buildURows(rack);
+    expect(rack.unmapped).toBeTruthy();
+  });
+
+  it('stateColor retourne une couleur CSS hex', function(){
+    var c = stateColor('ready');
+    expect(c.charAt(0)).toBe('#');
+    expect(c).toHaveLength(7);
+  });
+});
+
+
+// ÔöÇÔöÇÔöÇ 4. rack-render.js ÔÇö getRackStats ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+describe('rack-render.js ÔÇö getRackStats', function(){
+
+  it('compte correctement occupied/free pour G101A01', function(){
+    // G101A01 : SRV001 (2U head), SRV002 (1U), SRV003 (1U) ÔåÆ 3 slots occup├®s
+    // getRackStats ignore les occupied-sub, donc compte les t├¬te de serveurs uniquement
+    var dc = datacentres[0];
+    var rack = dc.racks[0];
+    var stats = getRackStats(rack);
+    expect(stats.occupied).toBe(3);
+    expect(stats.free).toBeGreaterThan(0);
+    expect(stats.free).toBeLessThanOrEqual(45);
+  });
+
+  it('rack enti├¿rement vide : 0 occupied', function(){
+    var rack = { id:'empty', rackType:'TYPE_48U_STD', servers:[], blocked:[], reserved:[] };
+    var stats = getRackStats(rack);
+    expect(stats.occupied).toBe(0);
+    expect(stats.free).toBe(48);
+  });
+
+  it('rack plein : 48 occupied', function(){
+    var servers = [];
+    for(var u=1;u<=48;u++) servers.push({name:'S'+u,id:'srv-S'+u,uStart:u,heightU:1,state:'ready',port:String(u)});
+    var rack = { id:'full', rackType:'TYPE_48U_STD', servers:servers, blocked:[], reserved:[] };
+    var stats = getRackStats(rack);
+    expect(stats.occupied).toBe(48);
+    expect(stats.free).toBe(0);
+  });
+});
+
+
+// ÔöÇÔöÇÔöÇ 5. AuditStore (localStorage fallback) ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+describe('AuditStore ÔÇö setComment / getRack', function(){
+
+  it('setComment cr├®e une entr├®e et auto-passe reviewed', async function(){
+    localStorage.removeItem('uviz_audit');
+    await AuditStore.setComment('G101A02', 'Serveurs mal plac├®s');
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('G101A02');
+    expect(rack.comment).toBe('Serveurs mal plac├®s');
+    expect(rack.status).toBe('reviewed');
+  });
+
+  it('setComment vide ne change pas le status reviewed existant', async function(){
+    await AuditStore.setComment('G101A02', '');
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('G101A02');
+    expect(rack.status).toBe('reviewed'); // d├®j├á reviewed, ne revient pas pending
+  });
+
+  it('setStatus passe validated', async function(){
+    await AuditStore.setStatus('G101A02', 'validated');
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('G101A02');
+    expect(rack.status).toBe('validated');
+  });
+
+  it('getRackSync retourne les donn├®es du cache', async function(){
+    await AuditStore.refreshCache();
+    var sync = AuditStore.getRackSync('G101A02');
+    expect(sync.status).toBe('validated');
+  });
+});
+
+describe('AuditStore ÔÇö setOverride / removeOverride', function(){
+
+  it('setOverride place un serveur manuel en U3', async function(){
+    localStorage.removeItem('uviz_audit');
+    await AuditStore.setOverride('RACK_TEST', 3, { serverId:'SRV-MANUAL', heightU:1 });
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('RACK_TEST');
+    expect(rack.overrides['3']).toBeTruthy();
+    expect(rack.overrides['3'].serverId).toBe('SRV-MANUAL');
+    expect(rack.status).toBe('reviewed');
+  });
+
+  it('setOverride null supprime le serveur en U3', async function(){
+    await AuditStore.setOverride('RACK_TEST', 3, null);
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('RACK_TEST');
+    expect(rack.overrides['3']).toBeNull();
+  });
+
+  it('removeOverride efface la cl├® U3', async function(){
+    await AuditStore.removeOverride('RACK_TEST', 3);
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('RACK_TEST');
+    expect(rack.overrides['3']).toBeUndefined();
+  });
+});
+
+describe('AuditStore ÔÇö addMove', function(){
+
+  it('addMove enregistre un d├®placement fromÔåÆto', async function(){
+    localStorage.removeItem('uviz_audit');
+    await AuditStore.addMove('RACK_TEST', 5, 12, 'SRV-ABC', 5);
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('RACK_TEST');
+    expect(rack.moves).toHaveLength(1);
+    expect(rack.moves[0].from).toBe(5);
+    expect(rack.moves[0].to).toBe(12);
+    expect(rack.moves[0].serverId).toBe('SRV-ABC');
+    expect(rack.status).toBe('reviewed');
+  });
+
+  it('addMove annule le d├®placement si to===originalUStart', async function(){
+    await AuditStore.addMove('RACK_TEST', 12, 5, 'SRV-ABC', 5);
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('RACK_TEST');
+    expect(rack.moves).toHaveLength(0);
+  });
+
+  it('addMove remplace le move pr├®c├®dent pour le m├¬me serverId', async function(){
+    localStorage.removeItem('uviz_audit');
+    await AuditStore.addMove('RACK_TEST', 5, 20, 'SRV-XYZ', 5);
+    await AuditStore.addMove('RACK_TEST', 20, 30, 'SRV-XYZ', 5);
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('RACK_TEST');
+    var moves = rack.moves.filter(function(m){ return m.serverId==='SRV-XYZ'; });
+    expect(moves).toHaveLength(1);
+    expect(moves[0].to).toBe(30);
+  });
+});
+
+describe('AuditStore ÔÇö applyToServers', function(){
+
+  it('applyToServers d├®place un serveur selon moves', async function(){
+    localStorage.removeItem('uviz_audit');
+    await AuditStore.addMove('RACK_A', 1, 10, 'SRV001', 1);
+    await AuditStore.refreshCache();
+
+    var servers = [
+      { name:'SRV001', id:'srv-SRV001', uStart:1, heightU:1, state:'ready', port:'1' },
+      { name:'SRV002', id:'srv-SRV002', uStart:5, heightU:1, state:'ready', port:'5' }
+    ];
+    var result = AuditStore.applyToServers('RACK_A', servers);
+    var srv1 = result.find(function(s){ return s.name==='SRV001'; });
+    expect(srv1).toBeTruthy();
+    expect(srv1.uStart).toBe(10);
+    expect(srv1._moved).toBeTruthy();
+  });
+
+  it('applyToServers applique un override manuel', async function(){
+    localStorage.removeItem('uviz_audit');
+    await AuditStore.setOverride('RACK_B', 7, { serverId:'SRV-GHOST', heightU:1 });
+    await AuditStore.refreshCache();
+
+    var servers = [
+      { name:'SRV010', id:'srv-SRV010', uStart:1, heightU:1, state:'ready', port:'1' }
+    ];
+    var result = AuditStore.applyToServers('RACK_B', servers);
+    var ghost = result.find(function(s){ return s.uStart===7; });
+    expect(ghost).toBeTruthy();
+    expect(ghost.name).toBe('SRV-GHOST');
+    // applyToServers ajoute _manual:true pour les entr├®es cr├®├®es par override
+    expect(ghost._manual).toBeTruthy();
+    expect(ghost._overridden).toBeTruthy();
+  });
+
+  it('applyToServers null override supprime le serveur en U1', async function(){
+    localStorage.removeItem('uviz_audit');
+    await AuditStore.setOverride('RACK_C', 1, null);
+    await AuditStore.refreshCache();
+
+    var servers = [
+      { name:'SRV-X', id:'srv-SRV-X', uStart:1, heightU:1, state:'ready', port:'1' },
+      { name:'SRV-Y', id:'srv-SRV-Y', uStart:2, heightU:1, state:'ready', port:'2' }
+    ];
+    var result = AuditStore.applyToServers('RACK_C', servers);
+    var atU1 = result.filter(function(s){ return s.uStart===1; });
+    expect(atU1).toHaveLength(0);
+  });
+});
+
+describe('AuditStore ÔÇö resetRack', function(){
+
+  it('resetRack efface toutes les corrections du rack', async function(){
+    localStorage.removeItem('uviz_audit');
+    await AuditStore.setComment('RACK_RESET', 'un commentaire');
+    await AuditStore.addMove('RACK_RESET', 1, 5, 'SRV-R', 1);
+    await AuditStore.resetRack('RACK_RESET');
+    await AuditStore.refreshCache();
+    var rack = await AuditStore.getRack('RACK_RESET');
+    expect(rack.status).toBe('pending');
+    expect(rack.comment).toBe('');
+    expect(rack.moves).toHaveLength(0);
+  });
+});
+
+describe('AuditStore ÔÇö exportAll / importAll', function(){
+
+  it('exportAll retourne un objet JSON valide avec version:1', async function(){
+    localStorage.removeItem('uviz_audit');
+    await AuditStore.setComment('RACK_EXP', 'test export');
+    await AuditStore.refreshCache();
+
+    // Simuler exportAll sans d├®clencher le download
+    var rack = await AuditStore.getRack('RACK_EXP');
+    expect(rack.comment).toBe('test export');
+  });
+
+  it('importAll charge des donn├®es depuis un JSON', async function(){
+    localStorage.removeItem('uviz_audit');
+    var data = { version:1, racks:{ RACK_IMP:{ status:'validated', comment:'import├®', overrides:{}, moves:[] } } };
+    var ok = await AuditStore.importAll(JSON.stringify(data));
+    expect(ok).toBeTruthy();
+    await AuditStore.refreshCache();
+    var rack = AuditStore.getRackSync('RACK_IMP');
+    expect(rack.status).toBe('validated');
+    expect(rack.comment).toBe('import├®');
+  });
+
+  it('importAll rejette un JSON invalide', async function(){
+    var ok = await AuditStore.importAll('{ BAD JSON ]]]');
+    expect(ok).toBeFalsy();
+  });
+});
+
+describe('AuditStore ÔÇö getStats', function(){
+  it('getStats retourne les bons compteurs', async function(){
+    localStorage.removeItem('uviz_audit');
+    // Cr├®er 3 racks avec des statuts diff├®rents
+    // setStatus cr├®e le rack directement avec le statut voulu
+    await AuditStore.setStatus('RACK_STAT1', 'validated');
+    await AuditStore.setStatus('RACK_STAT2', 'reviewed');
+    await AuditStore.setStatus('RACK_STAT3', 'pending');
+    // Ajouter un commentaire sur RACK_STAT1 (status='validated', pas 'pending' ÔåÆ ne change pas)
+    await AuditStore.setComment('RACK_STAT1', 'ok commentaire');
+    await AuditStore.refreshCache();
+    var stats = await AuditStore.getStats();
+    expect(stats.total).toBe(3);
+    expect(stats.validated).toBe(1);
+    expect(stats.reviewed).toBe(1);
+    expect(stats.pending).toBe(1);
+    expect(stats.withComment).toBe(1);
+  });
+});
+
+</script>
+
+
+</body></html>

@@ -95,8 +95,11 @@ foreach ($dc in $data) {
             # heightU: default is 1 (94% of servers), omit if 1 -> use 0 to mean "1"
             $h = if ($srv.heightU -eq 1) { 0 } else { $srv.heightU }
 
+            # numId peut être numérique ou alphanumérique (ex: EU1397318)
+            $numIdVal = if ($numId -match '^\d+$') { [int]$numId } else { $numId }
+
             [void]$srvs.Add(@(
-                [int]$numId,
+                $numIdVal,
                 $rackIdx,
                 $srv.uStart,
                 $h,

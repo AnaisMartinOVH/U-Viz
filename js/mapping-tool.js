@@ -31,6 +31,11 @@
 
   // ── Charger le JSON de mapping depuis le serveur ─────────────
   async function loadMapping() {
+    // Priorité aux données chargées via data-loader (FileReader)
+    if (window.AppData && window.AppData.mappingNetworkJSON) {
+      allMappings = window.AppData.mappingNetworkJSON.mappings || [];
+      return;
+    }
     try {
       const r = await fetch('/mapping-network-u.json');
       const j = await r.json();

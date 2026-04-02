@@ -258,6 +258,27 @@
     },
 
     {
+      "cabling_type": "eth_slash2_12to20_36ports",
+      "description": "Format EthernetXX/Y, slots 12-20, 9 slots x 4 subports = 36 ports. Baies verticales 4U Cisco/Arista (rack_type 1946). Extension du type 12-19 avec slot supplementaire 20.",
+      "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
+      "port_count": 36,
+      "slot_range": "12-20",
+      "racktypes": ["1946"],
+      "_comment": "Confirme avec donnees baies ITZVF0134 zone 134 (mars 2026). Formula: U=(slot-12)*4+subport. Chaque slot = 1 serveur 4U avec jusqu'a 4 ports NIC.",
+      "ports": {
+        "1":"Ethernet12/1", "2":"Ethernet12/2", "3":"Ethernet12/3", "4":"Ethernet12/4",
+        "5":"Ethernet13/1", "6":"Ethernet13/2", "7":"Ethernet13/3", "8":"Ethernet13/4",
+        "9":"Ethernet14/1", "10":"Ethernet14/2","11":"Ethernet14/3","12":"Ethernet14/4",
+        "13":"Ethernet15/1","14":"Ethernet15/2","15":"Ethernet15/3","16":"Ethernet15/4",
+        "17":"Ethernet16/1","18":"Ethernet16/2","19":"Ethernet16/3","20":"Ethernet16/4",
+        "21":"Ethernet17/1","22":"Ethernet17/2","23":"Ethernet17/3","24":"Ethernet17/4",
+        "25":"Ethernet18/1","26":"Ethernet18/2","27":"Ethernet18/3","28":"Ethernet18/4",
+        "29":"Ethernet19/1","30":"Ethernet19/2","31":"Ethernet19/3","32":"Ethernet19/4",
+        "33":"Ethernet20/1","34":"Ethernet20/2","35":"Ethernet20/3","36":"Ethernet20/4"
+      }
+    },
+
+    {
       "cabling_type": "eth_slash2_15to20_24ports",
       "description": "Format EthernetXX/Y, slots 15-20, 6 slots x 4 subports = 24 ports. Style Cisco/Arista 2-niveaux demi-baie.",
       "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
@@ -382,8 +403,9 @@
       "cabling_type": "eth_slash2_partial",
       "description": "IDs avec ports EthernetXX/Y partiels - mapping complet non determinable sur donnees disponibles.",
       "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
-      "racktypes": ["1946"],
+      "racktypes": [],
       "status": "incomplete",
+      "_comment_resolved": "1946 resolu: eth_slash2_12to20_36ports (mars 2026, donnees ITZVF0134)",
       "known_ports": {
         "13":   ["Ethernet15/3","Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet17/2","Ethernet18/3","Ethernet19/1","Ethernet19/3","Ethernet20/1","Ethernet20/2","Ethernet20/3","Ethernet21/3","Ethernet21/4","Ethernet22/1","Ethernet22/2","Ethernet23/1","Ethernet23/2","Ethernet24/3","Ethernet24/4","Ethernet25/1","Ethernet25/2","Ethernet26/3"],
         "211":  ["Ethernet15/1","Ethernet15/2","Ethernet15/3","Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet18/2","Ethernet19/2","Ethernet19/3"],
@@ -391,7 +413,7 @@
         "1315": ["Ethernet13/1","Ethernet13/3","Ethernet14/1","Ethernet14/3","Ethernet15/1","Ethernet15/3","Ethernet16/1","Ethernet17/3","Ethernet18/3","Ethernet19/1","Ethernet19/3","Ethernet20/1","Ethernet20/3"],
         "1419": ["Ethernet3/1"],
         "1858": ["Ethernet15/1","Ethernet15/2","Ethernet15/3","Ethernet15/4","Ethernet16/2","Ethernet16/3","Ethernet16/4","Ethernet17/1","Ethernet17/3","Ethernet17/4","Ethernet18/2","Ethernet18/4","Ethernet19/1","Ethernet19/2","Ethernet19/3","Ethernet19/4","Ethernet20/1","Ethernet20/4"],
-        "1946": ["Ethernet12/1","Ethernet12/2","Ethernet13/1","Ethernet13/2","Ethernet13/3","Ethernet14/1","Ethernet14/3","Ethernet15/1","Ethernet15/2","Ethernet15/4","Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet17/1","Ethernet17/2","Ethernet17/4","Ethernet18/1","Ethernet18/3","Ethernet19/1","Ethernet19/2","Ethernet19/3","Ethernet20/1","Ethernet20/2","Ethernet20/3","Ethernet20/4"],
+        "1946": ["Ethernet12/1","Ethernet12/2","Ethernet13/1","Ethernet13/2","Ethernet13/3","Ethernet14/1","Ethernet14/3","Ethernet15/1","Ethernet15/2","Ethernet15/3","Ethernet15/4","Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet16/4","Ethernet17/1","Ethernet17/2","Ethernet17/4","Ethernet18/1","Ethernet18/2","Ethernet18/3","Ethernet18/4","Ethernet19/1","Ethernet19/2","Ethernet19/3","Ethernet20/1","Ethernet20/2","Ethernet20/3","Ethernet20/4"],
         "1952": ["Ethernet15/1","Ethernet15/2","Ethernet15/3","Ethernet15/4","Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet16/4","Ethernet17/1","Ethernet17/2","Ethernet17/3","Ethernet17/4","Ethernet18/1","Ethernet18/2","Ethernet18/3","Ethernet18/4","Ethernet19/1","Ethernet19/2","Ethernet19/3","Ethernet19/4","Ethernet20/1","Ethernet20/2","Ethernet20/3","Ethernet20/4","Ethernet21/1","Ethernet21/2","Ethernet21/3","Ethernet21/4","Ethernet22/1"]
       }
     },

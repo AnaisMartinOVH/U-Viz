@@ -1,0 +1,478 @@
+{
+  "_comment": "Mapping port reseau -> U de baie. Cle = numero U (1=bas), valeur = nom du port sur le switch.",
+  "_comment_patterns": "5 familles de numerotation : flat(N), slash2_flat(1/N), slash2(XX/Y), eth_slash2(EthernetXX/Y), eth_slash3(Ethernet1/XX/Y)",
+  "_comment_source": "Construit a partir de racktype-ports.txt (FR) + racktype-ports-CA-EU.txt (CA/EU), Mars 2026",
+
+  "mappings": [
+
+    {
+      "cabling_type": "flat_48",
+      "description": "Ports numerotes de 1 a 48, un port par U. Format le plus simple : U = numero de port.",
+      "port_pattern": "^[0-9]+$",
+      "port_count": 48,
+      "racktypes": [
+        "1","7","9","10","19","22","31","34","35","48","54","61","63","72","78","83","88","95","98","100","104",
+        "109","111","113","115","116","118","128","151","152","154","155","156","157","161","167","169","171",
+        "172","175","179","180","183","187","190","193","196","199","205","207","208","212","217","218","221",
+        "226","233","243","252","253","257","266","267","269","282","286","288","290","291","293","296","344","354",
+        "399","403","408","409","1310","1350","1413","1414","1416","1418","1423","1466","1592","1593","1633","1708",
+        "1709","1711","1712","1722","1767","1810","1899","1945","1948","1955","1963","1971","1972","2013"
+      ],
+      "ports": {
+        "1":"1",   "2":"2",   "3":"3",   "4":"4",
+        "5":"5",   "6":"6",   "7":"7",   "8":"8",
+        "9":"9",   "10":"10", "11":"11", "12":"12",
+        "13":"13", "14":"14", "15":"15", "16":"16",
+        "17":"17", "18":"18", "19":"19", "20":"20",
+        "21":"21", "22":"22", "23":"23", "24":"24",
+        "25":"25", "26":"26", "27":"27", "28":"28",
+        "29":"29", "30":"30", "31":"31", "32":"32",
+        "33":"33", "34":"34", "35":"35", "36":"36",
+        "37":"37", "38":"38", "39":"39", "40":"40",
+        "41":"41", "42":"42", "43":"43", "44":"44",
+        "45":"45", "46":"46", "47":"47", "48":"48"
+      }
+    },
+
+    {
+      "cabling_type": "slash2_flat_48",
+      "description": "Format 1/N : slot fixe = 1, subport = numero de port (1 a 48). Equivalent fonctionnel de flat_48 mais avec prefixe de module. U = subport. Tres courant sur switches 1U Mellanox/autre.",
+      "port_pattern": "^1/[0-9]+$",
+      "port_count": 48,
+      "racktypes": [
+        "27","36","67","77","84","93","94","105","112","119","133","136","138","140","141","146","149","153",
+        "160","163","165","200","202","206","210","215","234","238","241","245","247","249","254","261",
+        "268","270","271","278","289","295","302","304","313","314","318","319","328","349","404","410",
+        "1312","1313","1316","1317","1385","1415","1464","1507","1543","1549","1571","1572",
+        "1575","1585","1608","1614","1619","1627","1698","1943","273",
+        "50","85","114","123","150","188","192","229","251","287","1590"
+      ],
+      "ports": {
+        "1":"1/1",  "2":"1/2",  "3":"1/3",  "4":"1/4",
+        "5":"1/5",  "6":"1/6",  "7":"1/7",  "8":"1/8",
+        "9":"1/9",  "10":"1/10","11":"1/11","12":"1/12",
+        "13":"1/13","14":"1/14","15":"1/15","16":"1/16",
+        "17":"1/17","18":"1/18","19":"1/19","20":"1/20",
+        "21":"1/21","22":"1/22","23":"1/23","24":"1/24",
+        "25":"1/25","26":"1/26","27":"1/27","28":"1/28",
+        "29":"1/29","30":"1/30","31":"1/31","32":"1/32",
+        "33":"1/33","34":"1/34","35":"1/35","36":"1/36",
+        "37":"1/37","38":"1/38","39":"1/39","40":"1/40",
+        "41":"1/41","42":"1/42","43":"1/43","44":"1/44",
+        "45":"1/45","46":"1/46","47":"1/47","48":"1/48"
+      }
+    },
+
+    {
+      "cabling_type": "slash2_3to14_48ports",
+      "description": "Format slot/subport, slots 3-14, 12 slots x 4 subports = 48 ports. Style Mellanox. Subport = position verticale dans le groupe de 4 (1=bas, 4=haut).",
+      "port_pattern": "^[0-9]+/[0-9]+$",
+      "port_count": 48,
+      "slot_range": "3-14",
+      "racktypes": ["232","299","1467","1541","1588","1597","1620","1625","1705","1716","1762","1771","1905","1939"],
+      "ports": {
+        "1":"3/1",  "2":"3/2",  "3":"3/3",  "4":"3/4",
+        "5":"4/1",  "6":"4/2",  "7":"4/3",  "8":"4/4",
+        "9":"5/1",  "10":"5/2", "11":"5/3", "12":"5/4",
+        "13":"6/1", "14":"6/2", "15":"6/3", "16":"6/4",
+        "17":"7/1", "18":"7/2", "19":"7/3", "20":"7/4",
+        "21":"8/1", "22":"8/2", "23":"8/3", "24":"8/4",
+        "25":"9/1", "26":"9/2", "27":"9/3", "28":"9/4",
+        "29":"10/1","30":"10/2","31":"10/3","32":"10/4",
+        "33":"11/1","34":"11/2","35":"11/3","36":"11/4",
+        "37":"12/1","38":"12/2","39":"12/3","40":"12/4",
+        "41":"13/1","42":"13/2","43":"13/3","44":"13/4",
+        "45":"14/1","46":"14/2","47":"14/3","48":"14/4"
+      }
+    },
+
+    {
+      "cabling_type": "slash2_3to14_24ports_odd",
+      "description": "Format slot/subport, slots 3-14, subports /1 et /3 uniquement, 12 slots x 2 subports = 24 ports. Style Mellanox sparse.",
+      "port_pattern": "^[0-9]+/[0-9]+$",
+      "port_count": 24,
+      "slot_range": "3-14",
+      "racktypes": ["174","301","306","1536","1618"],
+      "ports": {
+        "1":"3/1",  "2":"3/3",
+        "3":"4/1",  "4":"4/3",
+        "5":"5/1",  "6":"5/3",
+        "7":"6/1",  "8":"6/3",
+        "9":"7/1",  "10":"7/3",
+        "11":"8/1", "12":"8/3",
+        "13":"9/1", "14":"9/3",
+        "15":"10/1","16":"10/3",
+        "17":"11/1","18":"11/3",
+        "19":"12/1","20":"12/3",
+        "21":"13/1","22":"13/3",
+        "23":"14/1","24":"14/3"
+      }
+    },
+
+    {
+      "cabling_type": "slash2_3to26_48ports_odd",
+      "description": "Format slot/subport, slots 3-26, subports /1 et /3 uniquement, 24 slots x 2 subports = 48 ports. Style Mellanox sparse etendu (double largeur).",
+      "port_pattern": "^[0-9]+/[0-9]+$",
+      "port_count": 48,
+      "slot_range": "3-26",
+      "racktypes": ["145","297","298","1502","1535","1550","1551","1613","1617","1671","1906","1944"],
+      "_comment_partial": "1551 et 1613 ont des ports manquants (baies partiellement occupees) + 1 port aberrant 4/4 pour 1551 (bruit). Modele confirm e slash2_3to26_48ports_odd.",
+      "ports": {
+        "1":"3/1",  "2":"3/3",
+        "3":"4/1",  "4":"4/3",
+        "5":"5/1",  "6":"5/3",
+        "7":"6/1",  "8":"6/3",
+        "9":"7/1",  "10":"7/3",
+        "11":"8/1", "12":"8/3",
+        "13":"9/1", "14":"9/3",
+        "15":"10/1","16":"10/3",
+        "17":"11/1","18":"11/3",
+        "19":"12/1","20":"12/3",
+        "21":"13/1","22":"13/3",
+        "23":"14/1","24":"14/3",
+        "25":"15/1","26":"15/3",
+        "27":"16/1","28":"16/3",
+        "29":"17/1","30":"17/3",
+        "31":"18/1","32":"18/3",
+        "33":"19/1","34":"19/3",
+        "35":"20/1","36":"20/3",
+        "37":"21/1","38":"21/3",
+        "39":"22/1","40":"22/3",
+        "41":"23/1","42":"23/3",
+        "43":"24/1","44":"24/3",
+        "45":"25/1","46":"25/3",
+        "47":"26/1","48":"26/3"
+      }
+    },
+
+    {
+      "cabling_type": "slash2_1to24_48ports_odd",
+      "description": "Format slot/subport, slots 1-24, subports /1 et /3 uniquement, 24 slots x 2 subports = 48 ports. Style Mellanox sparse.",
+      "port_pattern": "^[0-9]+/[0-9]+$",
+      "port_count": 48,
+      "slot_range": "1-24",
+      "racktypes": ["1713"],
+      "ports": {
+        "1":"1/1",  "2":"1/3",
+        "3":"2/1",  "4":"2/3",
+        "5":"3/1",  "6":"3/3",
+        "7":"4/1",  "8":"4/3",
+        "9":"5/1",  "10":"5/3",
+        "11":"6/1", "12":"6/3",
+        "13":"7/1", "14":"7/3",
+        "15":"8/1", "16":"8/3",
+        "17":"9/1", "18":"9/3",
+        "19":"10/1","20":"10/3",
+        "21":"11/1","22":"11/3",
+        "23":"12/1","24":"12/3",
+        "25":"13/1","26":"13/3",
+        "27":"14/1","28":"14/3",
+        "29":"15/1","30":"15/3",
+        "31":"16/1","32":"16/3",
+        "33":"17/1","34":"17/3",
+        "35":"18/1","36":"18/3",
+        "37":"19/1","38":"19/3",
+        "39":"20/1","40":"20/3",
+        "41":"21/1","42":"21/3",
+        "43":"22/1","44":"22/3",
+        "45":"23/1","46":"23/3",
+        "47":"24/1","48":"24/3"
+      }
+    },
+
+    {
+      "cabling_type": "slash2_15to26_48ports",
+      "description": "Format slot/subport, slots 15-26, 12 slots x 4 subports = 48 ports. Style Mellanox scale.",
+      "port_pattern": "^[0-9]+/[0-9]+$",
+      "port_count": 48,
+      "slot_range": "15-26",
+      "racktypes": ["24","144","276","2047"],
+      "ports": {
+        "1":"15/1", "2":"15/2", "3":"15/3", "4":"15/4",
+        "5":"16/1", "6":"16/2", "7":"16/3", "8":"16/4",
+        "9":"17/1", "10":"17/2","11":"17/3","12":"17/4",
+        "13":"18/1","14":"18/2","15":"18/3","16":"18/4",
+        "17":"19/1","18":"19/2","19":"19/3","20":"19/4",
+        "21":"20/1","22":"20/2","23":"20/3","24":"20/4",
+        "25":"21/1","26":"21/2","27":"21/3","28":"21/4",
+        "29":"22/1","30":"22/2","31":"22/3","32":"22/4",
+        "33":"23/1","34":"23/2","35":"23/3","36":"23/4",
+        "37":"24/1","38":"24/2","39":"24/3","40":"24/4",
+        "41":"25/1","42":"25/2","43":"25/3","44":"25/4",
+        "45":"26/1","46":"26/2","47":"26/3","48":"26/4"
+      }
+    },
+
+    {
+      "cabling_type": "eth_slash2_3to26_48ports_odd",
+      "description": "Format EthernetXX/Y, slots 3-26, subports /1 et /3 uniquement, 24 slots x 2 subports = 48 ports. Equivalent eth du slash2_3to26_48ports_odd.",
+      "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
+      "port_count": 48,
+      "slot_range": "3-26",
+      "racktypes": ["1315","1419","1672","1949"],
+      "ports": {
+        "1":"Ethernet3/1",  "2":"Ethernet3/3",
+        "3":"Ethernet4/1",  "4":"Ethernet4/3",
+        "5":"Ethernet5/1",  "6":"Ethernet5/3",
+        "7":"Ethernet6/1",  "8":"Ethernet6/3",
+        "9":"Ethernet7/1",  "10":"Ethernet7/3",
+        "11":"Ethernet8/1", "12":"Ethernet8/3",
+        "13":"Ethernet9/1", "14":"Ethernet9/3",
+        "15":"Ethernet10/1","16":"Ethernet10/3",
+        "17":"Ethernet11/1","18":"Ethernet11/3",
+        "19":"Ethernet12/1","20":"Ethernet12/3",
+        "21":"Ethernet13/1","22":"Ethernet13/3",
+        "23":"Ethernet14/1","24":"Ethernet14/3",
+        "25":"Ethernet15/1","26":"Ethernet15/3",
+        "27":"Ethernet16/1","28":"Ethernet16/3",
+        "29":"Ethernet17/1","30":"Ethernet17/3",
+        "31":"Ethernet18/1","32":"Ethernet18/3",
+        "33":"Ethernet19/1","34":"Ethernet19/3",
+        "35":"Ethernet20/1","36":"Ethernet20/3",
+        "37":"Ethernet21/1","38":"Ethernet21/3",
+        "39":"Ethernet22/1","40":"Ethernet22/3",
+        "41":"Ethernet23/1","42":"Ethernet23/3",
+        "43":"Ethernet24/1","44":"Ethernet24/3",
+        "45":"Ethernet25/1","46":"Ethernet25/3",
+        "47":"Ethernet26/1","48":"Ethernet26/3"
+      }
+    },
+
+    {
+      "cabling_type": "eth_slash2_12to19_32ports",
+      "description": "Format EthernetXX/Y, slots 12-19, 8 slots x 4 subports = 32 ports. Style Cisco/Arista 2-niveaux.",
+      "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
+      "port_count": 32,
+      "slot_range": "12-19",
+      "racktypes": ["40","56","1726","1807","1819"],
+      "ports": {
+        "1":"Ethernet12/1", "2":"Ethernet12/2", "3":"Ethernet12/3", "4":"Ethernet12/4",
+        "5":"Ethernet13/1", "6":"Ethernet13/2", "7":"Ethernet13/3", "8":"Ethernet13/4",
+        "9":"Ethernet14/1", "10":"Ethernet14/2","11":"Ethernet14/3","12":"Ethernet14/4",
+        "13":"Ethernet15/1","14":"Ethernet15/2","15":"Ethernet15/3","16":"Ethernet15/4",
+        "17":"Ethernet16/1","18":"Ethernet16/2","19":"Ethernet16/3","20":"Ethernet16/4",
+        "21":"Ethernet17/1","22":"Ethernet17/2","23":"Ethernet17/3","24":"Ethernet17/4",
+        "25":"Ethernet18/1","26":"Ethernet18/2","27":"Ethernet18/3","28":"Ethernet18/4",
+        "29":"Ethernet19/1","30":"Ethernet19/2","31":"Ethernet19/3","32":"Ethernet19/4"
+      }
+    },
+
+    {
+      "cabling_type": "eth_slash2_12to20_36ports",
+      "description": "Format EthernetXX/Y, slots 12-20, 9 slots x 4 subports = 36 ports. Baies verticales 4U Cisco/Arista (rack_type 1946). Extension du type 12-19 avec slot supplementaire 20.",
+      "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
+      "port_count": 36,
+      "slot_range": "12-20",
+      "racktypes": ["1946"],
+      "_comment": "Confirme avec donnees baies ITZVF0134 zone 134 (mars 2026). Formula: U=(slot-12)*4+subport. Chaque slot = 1 serveur 4U avec jusqu'a 4 ports NIC.",
+      "ports": {
+        "1":"Ethernet12/1", "2":"Ethernet12/2", "3":"Ethernet12/3", "4":"Ethernet12/4",
+        "5":"Ethernet13/1", "6":"Ethernet13/2", "7":"Ethernet13/3", "8":"Ethernet13/4",
+        "9":"Ethernet14/1", "10":"Ethernet14/2","11":"Ethernet14/3","12":"Ethernet14/4",
+        "13":"Ethernet15/1","14":"Ethernet15/2","15":"Ethernet15/3","16":"Ethernet15/4",
+        "17":"Ethernet16/1","18":"Ethernet16/2","19":"Ethernet16/3","20":"Ethernet16/4",
+        "21":"Ethernet17/1","22":"Ethernet17/2","23":"Ethernet17/3","24":"Ethernet17/4",
+        "25":"Ethernet18/1","26":"Ethernet18/2","27":"Ethernet18/3","28":"Ethernet18/4",
+        "29":"Ethernet19/1","30":"Ethernet19/2","31":"Ethernet19/3","32":"Ethernet19/4",
+        "33":"Ethernet20/1","34":"Ethernet20/2","35":"Ethernet20/3","36":"Ethernet20/4"
+      }
+    },
+
+    {
+      "cabling_type": "eth_slash2_15to20_24ports",
+      "description": "Format EthernetXX/Y, slots 15-20, 6 slots x 4 subports = 24 ports. Style Cisco/Arista 2-niveaux demi-baie.",
+      "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
+      "port_count": 24,
+      "slot_range": "15-20",
+      "racktypes": ["18","211","1468","1598","1769","1818","1820","1858"],
+      "ports": {
+        "1":"Ethernet15/1", "2":"Ethernet15/2", "3":"Ethernet15/3", "4":"Ethernet15/4",
+        "5":"Ethernet16/1", "6":"Ethernet16/2", "7":"Ethernet16/3", "8":"Ethernet16/4",
+        "9":"Ethernet17/1", "10":"Ethernet17/2","11":"Ethernet17/3","12":"Ethernet17/4",
+        "13":"Ethernet18/1","14":"Ethernet18/2","15":"Ethernet18/3","16":"Ethernet18/4",
+        "17":"Ethernet19/1","18":"Ethernet19/2","19":"Ethernet19/3","20":"Ethernet19/4",
+        "21":"Ethernet20/1","22":"Ethernet20/2","23":"Ethernet20/3","24":"Ethernet20/4"
+      }
+    },
+
+    {
+      "cabling_type": "eth_slash2_15to26_48ports",
+      "description": "Format EthernetXX/Y, slots 15-26, 12 slots x 4 subports = 48 ports. Style Cisco/Arista 2-niveaux baie complete.",
+      "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
+      "port_count": 48,
+      "slot_range": "15-26",
+      "racktypes": ["13","237","305","1430","1636","1710","1772","1816","1817","1851","1853","1857","1952"],
+      "_comment_partial": "1430 et 1851 ont des ports manquants dans les donnees source (baies partiellement occupees) mais correspondent exactement a ce modele.",
+      "ports": {
+        "1":"Ethernet15/1", "2":"Ethernet15/2", "3":"Ethernet15/3", "4":"Ethernet15/4",
+        "5":"Ethernet16/1", "6":"Ethernet16/2", "7":"Ethernet16/3", "8":"Ethernet16/4",
+        "9":"Ethernet17/1", "10":"Ethernet17/2","11":"Ethernet17/3","12":"Ethernet17/4",
+        "13":"Ethernet18/1","14":"Ethernet18/2","15":"Ethernet18/3","16":"Ethernet18/4",
+        "17":"Ethernet19/1","18":"Ethernet19/2","19":"Ethernet19/3","20":"Ethernet19/4",
+        "21":"Ethernet20/1","22":"Ethernet20/2","23":"Ethernet20/3","24":"Ethernet20/4",
+        "25":"Ethernet21/1","26":"Ethernet21/2","27":"Ethernet21/3","28":"Ethernet21/4",
+        "29":"Ethernet22/1","30":"Ethernet22/2","31":"Ethernet22/3","32":"Ethernet22/4",
+        "33":"Ethernet23/1","34":"Ethernet23/2","35":"Ethernet23/3","36":"Ethernet23/4",
+        "37":"Ethernet24/1","38":"Ethernet24/2","39":"Ethernet24/3","40":"Ethernet24/4",
+        "41":"Ethernet25/1","42":"Ethernet25/2","43":"Ethernet25/3","44":"Ethernet25/4",
+        "45":"Ethernet26/1","46":"Ethernet26/2","47":"Ethernet26/3","48":"Ethernet26/4"
+      }
+    },
+
+    {
+      "cabling_type": "eth_slash2_15to26_36ports_sub123",
+      "description": "Format EthernetXX/Y, slots 15-26, subports /1 /2 /3 uniquement (pas /4), 12 slots x 3 subports = 36 ports. Cisco/Arista baie complete avec sous-cablage (1 fibre sur 3 par slot).",
+      "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
+      "port_count": 36,
+      "slot_range": "15-26",
+      "racktypes": ["1863"],
+      "ports": {
+        "1":"Ethernet15/1",  "2":"Ethernet15/2",  "3":"Ethernet15/3",
+        "4":"Ethernet16/1",  "5":"Ethernet16/2",  "6":"Ethernet16/3",
+        "7":"Ethernet17/1",  "8":"Ethernet17/2",  "9":"Ethernet17/3",
+        "10":"Ethernet18/1", "11":"Ethernet18/2", "12":"Ethernet18/3",
+        "13":"Ethernet19/1", "14":"Ethernet19/2", "15":"Ethernet19/3",
+        "16":"Ethernet20/1", "17":"Ethernet20/2", "18":"Ethernet20/3",
+        "19":"Ethernet21/1", "20":"Ethernet21/2", "21":"Ethernet21/3",
+        "22":"Ethernet22/1", "23":"Ethernet22/2", "24":"Ethernet22/3",
+        "25":"Ethernet23/1", "26":"Ethernet23/2", "27":"Ethernet23/3",
+        "28":"Ethernet24/1", "29":"Ethernet24/2", "30":"Ethernet24/3",
+        "31":"Ethernet25/1", "32":"Ethernet25/2", "33":"Ethernet25/3",
+        "34":"Ethernet26/1", "35":"Ethernet26/2", "36":"Ethernet26/3"
+      }
+    },
+
+    {
+      "cabling_type": "eth_slash2_16to26_44ports",
+      "description": "Format EthernetXX/Y, slots 16-26, 11 slots x 4 subports = 44 ports. Style Cisco/Arista 2-niveaux, baie tronquee (slot 15 absent).",
+      "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
+      "port_count": 44,
+      "slot_range": "16-26",
+      "racktypes": ["303","1941"],
+      "ports": {
+        "1":"Ethernet16/1", "2":"Ethernet16/2", "3":"Ethernet16/3", "4":"Ethernet16/4",
+        "5":"Ethernet17/1", "6":"Ethernet17/2", "7":"Ethernet17/3", "8":"Ethernet17/4",
+        "9":"Ethernet18/1", "10":"Ethernet18/2","11":"Ethernet18/3","12":"Ethernet18/4",
+        "13":"Ethernet19/1","14":"Ethernet19/2","15":"Ethernet19/3","16":"Ethernet19/4",
+        "17":"Ethernet20/1","18":"Ethernet20/2","19":"Ethernet20/3","20":"Ethernet20/4",
+        "21":"Ethernet21/1","22":"Ethernet21/2","23":"Ethernet21/3","24":"Ethernet21/4",
+        "25":"Ethernet22/1","26":"Ethernet22/2","27":"Ethernet22/3","28":"Ethernet22/4",
+        "29":"Ethernet23/1","30":"Ethernet23/2","31":"Ethernet23/3","32":"Ethernet23/4",
+        "33":"Ethernet24/1","34":"Ethernet24/2","35":"Ethernet24/3","36":"Ethernet24/4",
+        "37":"Ethernet25/1","38":"Ethernet25/2","39":"Ethernet25/3","40":"Ethernet25/4",
+        "41":"Ethernet26/1","42":"Ethernet26/2","43":"Ethernet26/3","44":"Ethernet26/4"
+      }
+    },
+
+    {
+      "cabling_type": "eth_slash3_7to30_96ports",
+      "description": "Format Ethernet1/slot/subport, slots 7-30, 96 serveurs 0.5U - 6 colonnes x 16U (3 consoles x 2 colonnes). Groupes de 4 slots = 1 colonne, subport = position verticale (1=bas, 4=haut). Colonnes: 7-10(U1-16), 11-14(U17-32), 15-18(U33-48), 19-22(U49-64), 23-26(U65-80), 27-30(U81-96). Note: valeurs stockees sans prefixe 'Ethernet'.",
+      "port_pattern": "^Ethernet1/[0-9]+/[0-9]+$",
+      "port_count": 96,
+      "slot_range": "7-30",
+      "racktypes": ["1723","1773","1774","1804","1809","1898","1900","1962"],
+      "ports": {
+        "1":"1/7/1",  "2":"1/7/2",  "3":"1/7/3",  "4":"1/7/4",
+        "5":"1/8/1",  "6":"1/8/2",  "7":"1/8/3",  "8":"1/8/4",
+        "9":"1/9/1",  "10":"1/9/2", "11":"1/9/3", "12":"1/9/4",
+        "13":"1/10/1","14":"1/10/2","15":"1/10/3","16":"1/10/4",
+        "17":"1/11/1","18":"1/11/2","19":"1/11/3","20":"1/11/4",
+        "21":"1/12/1","22":"1/12/2","23":"1/12/3","24":"1/12/4",
+        "25":"1/13/1","26":"1/13/2","27":"1/13/3","28":"1/13/4",
+        "29":"1/14/1","30":"1/14/2","31":"1/14/3","32":"1/14/4",
+        "33":"1/15/1","34":"1/15/2","35":"1/15/3","36":"1/15/4",
+        "37":"1/16/1","38":"1/16/2","39":"1/16/3","40":"1/16/4",
+        "41":"1/17/1","42":"1/17/2","43":"1/17/3","44":"1/17/4",
+        "45":"1/18/1","46":"1/18/2","47":"1/18/3","48":"1/18/4",
+        "49":"1/19/1","50":"1/19/2","51":"1/19/3","52":"1/19/4",
+        "53":"1/20/1","54":"1/20/2","55":"1/20/3","56":"1/20/4",
+        "57":"1/21/1","58":"1/21/2","59":"1/21/3","60":"1/21/4",
+        "61":"1/22/1","62":"1/22/2","63":"1/22/3","64":"1/22/4",
+        "65":"1/23/1","66":"1/23/2","67":"1/23/3","68":"1/23/4",
+        "69":"1/24/1","70":"1/24/2","71":"1/24/3","72":"1/24/4",
+        "73":"1/25/1","74":"1/25/2","75":"1/25/3","76":"1/25/4",
+        "77":"1/26/1","78":"1/26/2","79":"1/26/3","80":"1/26/4",
+        "81":"1/27/1","82":"1/27/2","83":"1/27/3","84":"1/27/4",
+        "85":"1/28/1","86":"1/28/2","87":"1/28/3","88":"1/28/4",
+        "89":"1/29/1","90":"1/29/2","91":"1/29/3","92":"1/29/4",
+        "93":"1/30/1","94":"1/30/2","95":"1/30/3","96":"1/30/4"
+      }
+    },
+
+    {
+      "cabling_type": "eth_slash2_partial",
+      "description": "IDs avec ports EthernetXX/Y partiels - mapping complet non determinable sur donnees disponibles.",
+      "port_pattern": "^Ethernet[0-9]+/[0-9]+$",
+      "racktypes": [],
+      "status": "incomplete",
+      "_comment_resolved": "1946 resolu: eth_slash2_12to20_36ports (mars 2026, donnees ITZVF0134)",
+      "known_ports": {
+        "13":   ["Ethernet15/3","Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet17/2","Ethernet18/3","Ethernet19/1","Ethernet19/3","Ethernet20/1","Ethernet20/2","Ethernet20/3","Ethernet21/3","Ethernet21/4","Ethernet22/1","Ethernet22/2","Ethernet23/1","Ethernet23/2","Ethernet24/3","Ethernet24/4","Ethernet25/1","Ethernet25/2","Ethernet26/3"],
+        "211":  ["Ethernet15/1","Ethernet15/2","Ethernet15/3","Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet18/2","Ethernet19/2","Ethernet19/3"],
+        "303":  ["Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet16/4","Ethernet17/1","Ethernet18/2","Ethernet18/3","Ethernet19/1","Ethernet19/4","Ethernet20/1","Ethernet20/3","Ethernet21/1","Ethernet21/2","Ethernet21/4","Ethernet22/3","Ethernet23/1","Ethernet23/2","Ethernet24/2","Ethernet24/3","Ethernet25/3","Ethernet26/1","Ethernet26/2","Ethernet26/3","Ethernet26/4"],
+        "1315": ["Ethernet13/1","Ethernet13/3","Ethernet14/1","Ethernet14/3","Ethernet15/1","Ethernet15/3","Ethernet16/1","Ethernet17/3","Ethernet18/3","Ethernet19/1","Ethernet19/3","Ethernet20/1","Ethernet20/3"],
+        "1419": ["Ethernet3/1"],
+        "1858": ["Ethernet15/1","Ethernet15/2","Ethernet15/3","Ethernet15/4","Ethernet16/2","Ethernet16/3","Ethernet16/4","Ethernet17/1","Ethernet17/3","Ethernet17/4","Ethernet18/2","Ethernet18/4","Ethernet19/1","Ethernet19/2","Ethernet19/3","Ethernet19/4","Ethernet20/1","Ethernet20/4"],
+        "1946": ["Ethernet12/1","Ethernet12/2","Ethernet13/1","Ethernet13/2","Ethernet13/3","Ethernet14/1","Ethernet14/3","Ethernet15/1","Ethernet15/2","Ethernet15/3","Ethernet15/4","Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet16/4","Ethernet17/1","Ethernet17/2","Ethernet17/4","Ethernet18/1","Ethernet18/2","Ethernet18/3","Ethernet18/4","Ethernet19/1","Ethernet19/2","Ethernet19/3","Ethernet20/1","Ethernet20/2","Ethernet20/3","Ethernet20/4"],
+        "1952": ["Ethernet15/1","Ethernet15/2","Ethernet15/3","Ethernet15/4","Ethernet16/1","Ethernet16/2","Ethernet16/3","Ethernet16/4","Ethernet17/1","Ethernet17/2","Ethernet17/3","Ethernet17/4","Ethernet18/1","Ethernet18/2","Ethernet18/3","Ethernet18/4","Ethernet19/1","Ethernet19/2","Ethernet19/3","Ethernet19/4","Ethernet20/1","Ethernet20/2","Ethernet20/3","Ethernet20/4","Ethernet21/1","Ethernet21/2","Ethernet21/3","Ethernet21/4","Ethernet22/1"]
+      }
+    },
+
+    {
+      "cabling_type": "slash2_1to28_2u_servers",
+      "description": "Baie 24 serveurs 2U (CEPH 2U ARI40GSFP). Slots 1-24 = serveurs 2U (1 port /1 par serveur), slots 25-28 = uplinks/IPMI. Un slot = un serveur 2U = 2U physiques. U = (slot-1)*2+1 pour slots 1-24.",
+      "port_pattern": "^[0-9]+/1$",
+      "port_count": 28,
+      "slot_range": "1-28",
+      "racktypes": ["1508","4"],
+      "ports": {
+        "1":"1/1",   "3":"2/1",   "5":"3/1",   "7":"4/1",
+        "9":"5/1",   "11":"6/1",  "13":"7/1",  "15":"8/1",
+        "17":"9/1",  "19":"10/1", "21":"11/1", "23":"12/1",
+        "25":"13/1", "27":"14/1", "29":"15/1", "31":"16/1",
+        "33":"17/1", "35":"18/1", "37":"19/1", "39":"20/1",
+        "41":"21/1", "43":"22/1", "45":"23/1", "47":"24/1",
+        "49":"25/1", "51":"26/1", "53":"27/1", "55":"28/1"
+      },
+      "_comment": "Serveurs 2U : slot N -> U_bas=(N-1)*2+1. Slots 25-28 probablement uplinks/IPMI (hors serveurs). Les quelques ports /3 observes (slots 1,9,10,13) sont probablement des connexions secondaires ponctuelles."
+    },
+
+    {
+      "cabling_type": "slash2_partial",
+      "description": "IDs avec ports XX/Y partiels ou format mixte non standard - mapping complet non determinable.",
+      "port_pattern": "^[0-9]+/[0-9]+$",
+      "racktypes": ["6","69","176"],
+      "_comment": "6=slots 3-20 subs mixtes; 69=slots 5-28 sub1; 176=slots 5-28 sub1. Plages hors standards connus.",
+      "status": "incomplete",
+      "known_ports": {
+        "1551": ["3/1","3/3","4/3","5/1","5/3","6/1","6/3","7/1","7/3","8/1","8/3","9/1","9/3","10/1","10/3","11/1","11/3","12/1","12/3","13/1","13/3","14/1","14/3","14/4","15/1","15/3","16/1","16/3","17/1","17/3","18/1","18/3","19/1","19/3","20/1","20/3","21/1","21/3","22/1","22/3","23/1","23/3","24/1","24/3","25/1","25/3","26/1","26/3","26/4"],
+        "1613": ["3/1","3/3","4/1","4/3","5/1","5/3","6/1","6/3","7/1","7/3","8/1","8/3","9/1","9/3","10/1","10/3","11/1","11/3","12/1","12/3","13/1","13/3","14/1","14/3","15/1","15/3","16/1","16/3","17/1","17/3","18/1","18/3","19/1","19/3","20/1","20/3","21/1","21/3"]
+      }
+    },
+
+    {
+      "cabling_type": "flat_partial",
+      "description": "IDs avec ports numeriques simples partiels - donnees insuffisantes pour mapping complet.",
+      "port_pattern": "^[0-9]+$",
+      "racktypes": ["1311"],
+      "status": "incomplete",
+      "known_ports": {
+        "1311": ["8","10","12"]
+      }
+    },
+
+    {
+      "cabling_type": "chassis_sw1n",
+      "description": "Format SW/1/N : le switch_id (variable) est le premier segment, segment fixe = 1, N = numero de port = U direct. Baies chassis avec plusieurs switchs partages (switch_id = ID du switch ToR). U = N (3eme partie du port).",
+      "port_pattern": "^[0-9]+/1/[0-9]+$",
+      "port_count": 48,
+      "racktypes": [
+        "256","260","74","3","38","6","26",
+        "5","8","15","16","21","25","39","46","47","52","53","60","75","80","91","97",
+        "101","103","106","108","125","131","135","147","158","162","166","177","182",
+        "191","214","220","225","231","242","244","265","279","283","294"
+      ]
+    }
+
+  ]
+}
